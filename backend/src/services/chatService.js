@@ -6,6 +6,15 @@ import { defaultChatRateLimiter } from '../middleware/chatRateLimiter.js';
 import { eventBus as defaultEventBus } from './eventBus.js';
 import { geminiService as defaultGeminiService } from './geminiService.js';
 import { hashModerationText, moderateChatMessage } from './moderationService.js';
+import { RedisRateLimiter } from './redis/rateLimiter.js';
+import { redisPubSubService } from './redis/pubSubService.js';
+
+export const distributedChatRateLimiter = new RedisRateLimiter({
+  prefix: 'chat',
+  maxAttempts: 5,
+  windowMs: 10_000,
+  fallback: defaultChatRateLimiter,
+});
 
 const DEFAULT_HISTORY_LIMIT = 50;
 const MAX_HISTORY_LIMIT = 100;
@@ -23,7 +32,7 @@ export async function submitChatMessage({
   user,
   matchId,
   text,
-  rateLimiter = defaultChatRateLimiter,
+  rateLimiter = distributedChatRateLimiter,
   moderator = moderateChatMessage,
   eventBus = defaultEventBus,
 }) {
@@ -36,8 +45,9 @@ export async function submitChatMessage({
   }
 
   // Sliding-window rate limit (5 attempts / 10s per authenticated user).
+  // Works seamlessly with sync local limiter OR async Redis Lua limiter.
   // Counted BEFORE moderation so abusive spam cannot burn Gemini quota.
-  const limit = rateLimiter.consume(user.id);
+  const limit = await rateLimiter.consume(user.id);
   if (!limit.allowed) {
     return {
       ok: false,
@@ -130,8 +140,7 @@ export async function submitChatMessage({
 
   const publicMsg = created.toPublicJSON();
 
-  // Broadcast ONLY after MongoDB persistence succeeds (never assigns ball `seq`).
-  eventBus.safeEmit('chat:created', {
+  const chatEventPayload = {
     type: 'chat',
     matchId,
     chatSeq: publicMsg.chatSeq,
@@ -141,7 +150,14 @@ export async function submitChatMessage({
       text: publicMsg.text,
       createdAt: publicMsg.createdAt,
     },
-  });
+  };
+
+  // Broadcast ONLY after MongoDB persistence succeeds (cross-instance via Redis when enabled).
+  if (eventBus === defaultEventBus) {
+    redisPubSubService.publish('chat:created', chatEventPayload);
+  } else {
+    eventBus.safeEmit('chat:created', chatEventPayload);
+  }
 
   return {
     ok: true,
@@ -254,12 +270,18 @@ export async function removeChatMessage({ messageId, adminId, eventBus = default
     throw err;
   }
 
-  eventBus.safeEmit('chat:removed', {
+  const removalPayload = {
     type: 'chat_removed',
     matchId: updated.matchId,
     messageId: updated._id.toString(),
     chatSeq: updated.chatSeq,
-  });
+  };
+
+  if (eventBus === defaultEventBus) {
+    redisPubSubService.publish('chat:removed', removalPayload);
+  } else {
+    eventBus.safeEmit('chat:removed', removalPayload);
+  }
 
   return {
     id: updated._id.toString(),

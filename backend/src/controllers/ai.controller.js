@@ -1,5 +1,6 @@
 import { env } from '../config/env.js';
 import { SlidingWindowRateLimiter } from '../middleware/chatRateLimiter.js';
+import { RedisRateLimiter } from '../services/redis/rateLimiter.js';
 import Ball from '../models/Ball.js';
 import InningsSummary from '../models/InningsSummary.js';
 import Match from '../models/Match.js';
@@ -10,9 +11,14 @@ import {
 import { geminiService as defaultGeminiService } from '../services/geminiService.js';
 import { askQuestionSchema, formatZodErrors } from '../utils/validators.js';
 
-export const defaultQaRateLimiter = new SlidingWindowRateLimiter({
+export const defaultQaRateLimiter = new RedisRateLimiter({
+  prefix: 'qa',
   maxAttempts: env.AI_QA_RATE_LIMIT,
   windowMs: env.AI_QA_RATE_WINDOW_MS,
+  fallback: new SlidingWindowRateLimiter({
+    maxAttempts: env.AI_QA_RATE_LIMIT,
+    windowMs: env.AI_QA_RATE_WINDOW_MS,
+  }),
 });
 
 function parseOptionalPositiveInt(raw) {
@@ -49,7 +55,7 @@ export function createAiControllers(options = {}) {
         });
       }
 
-      const limit = qaRateLimiter.consume(req.user.id);
+      const limit = await qaRateLimiter.consume(req.user.id);
       if (!limit.allowed) {
         res.set('Retry-After', String(limit.retryAfterSeconds));
         return res.status(429).json({

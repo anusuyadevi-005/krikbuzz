@@ -255,6 +255,86 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
+      {/* Distributed Cluster & Redis Health */}
+      <section className="rounded-3xl border border-border-subtle bg-surface p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold text-ink">Distributed Cluster &amp; Redis</h2>
+            <p className="mt-1 text-xs text-ink-dim">
+              Multi-instance coordination telemetry (Redis Pub/Sub, lease leadership &amp; presence TTL).
+              Active WebSocket connections count browser tabs/clients, not unique authenticated users.
+            </p>
+          </div>
+          <span
+            className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase ${
+              realtimeStats?.redis?.connected
+                ? 'border-accent/40 bg-accent-soft text-accent'
+                : 'border-warning/40 bg-warning-soft text-warning'
+            }`}
+          >
+            Redis:{' '}
+            {!realtimeStats?.redis?.enabled
+              ? 'Disabled (Single)'
+              : realtimeStats.redis.connected
+                ? 'Connected'
+                : 'Disconnected'}
+          </span>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            { label: 'Cluster Mode', value: realtimeStats?.cluster?.mode ?? 'single-instance' },
+            { label: 'Active Instances', value: realtimeStats?.cluster?.activeInstances ?? 1 },
+            {
+              label: 'Distributed WS Total',
+              value:
+                realtimeStats?.cluster?.totalDistributedConnections ??
+                realtimeStats?.activeConnections ??
+                '—',
+            },
+            { label: 'Leader Instance', value: realtimeStats?.cluster?.leaderInstanceId || 'local' },
+            { label: 'PubSub Published', value: realtimeStats?.pubsub?.published ?? 0 },
+            { label: 'Peer Events In', value: realtimeStats?.pubsub?.receivedFromPeers ?? 0 },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-2xl border border-border-subtle bg-canvas p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
+                {stat.label}
+              </p>
+              <p className="mt-1 truncate font-mono text-base font-bold tabular-nums text-ink">
+                {stat.value}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {Array.isArray(realtimeStats?.cluster?.instances) &&
+          realtimeStats.cluster.instances.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <p className="text-xs font-semibold text-ink-muted">Instance Heartbeats</p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {realtimeStats.cluster.instances.map((inst) => (
+                  <div
+                    key={inst.instanceId}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-xs"
+                  >
+                    <span className="font-mono font-semibold text-ink">{inst.instanceId}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-ink-muted">
+                        WS: {inst.localConnections ?? 0}
+                      </span>
+                      {inst.isLeader && (
+                        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold uppercase text-accent">
+                          Leader
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+      </section>
+
       {/* Prediction & Settlement Metrics */}
       <section className="rounded-3xl border border-border-subtle bg-surface p-6 sm:p-8">
         <h2 className="text-lg font-bold text-ink">Prediction &amp; Settlement Metrics</h2>

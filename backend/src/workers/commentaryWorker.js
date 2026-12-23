@@ -10,6 +10,7 @@ import {
 } from '../services/ai/inningsSummaryService.js';
 import { eventBus as defaultEventBus } from '../services/eventBus.js';
 import { geminiService as defaultGeminiService } from '../services/geminiService.js';
+import { redisPubSubService } from '../services/redis/pubSubService.js';
 
 const LEASE_DURATION_MS = 30_000;
 
@@ -221,14 +222,19 @@ export class CommentaryWorker {
         ).lean();
 
         if (updated) {
-          this.eventBus.safeEmit('commentary:update', {
+          const payload = {
             type: 'commentary_update',
             matchId: updated.matchId,
             matchCycle: updated.matchCycle,
             ballSeq: updated.seq,
             commentary: updated.commentary,
             source: 'ai',
-          });
+          };
+          if (this.eventBus === defaultEventBus) {
+            redisPubSubService.publish('commentary:update', payload);
+          } else {
+            this.eventBus.safeEmit('commentary:update', payload);
+          }
         }
       } else {
         await this._markCommentaryFailure(ball);
@@ -357,7 +363,7 @@ export class CommentaryWorker {
       { new: true }
     ).lean();
 
-    this.eventBus.safeEmit('innings:summary', {
+    const summaryPayload = {
       type: 'innings_summary',
       matchId: updated.matchId,
       matchCycle: updated.matchCycle,
@@ -365,7 +371,12 @@ export class CommentaryWorker {
       summary: updated.summary,
       highlights: updated.highlights,
       source: updated.source,
-    });
+    };
+    if (this.eventBus === defaultEventBus) {
+      redisPubSubService.publish('innings:summary', summaryPayload);
+    } else {
+      this.eventBus.safeEmit('innings:summary', summaryPayload);
+    }
 
     return updated;
   }

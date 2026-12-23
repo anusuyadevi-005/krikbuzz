@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
+import { redisManager } from '../config/redis.js';
 import { createAiControllers } from '../controllers/ai.controller.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import Ball from '../models/Ball.js';
@@ -8,6 +9,8 @@ import Match from '../models/Match.js';
 import { getAdminChatStats, removeChatMessage } from '../services/chatService.js';
 import { demoSimulator } from '../services/matchSimulator.js';
 import { getAdminPredictionStats } from '../services/predictionService.js';
+import { presenceService } from '../services/redis/presenceService.js';
+import { redisPubSubService } from '../services/redis/pubSubService.js';
 import { matchWsHub } from '../websocket/wsServer.js';
 
 export function createAdminRouter(options = {}) {
@@ -26,9 +29,10 @@ export function createAdminRouter(options = {}) {
     requireRole('admin'),
     async (_req, res, next) => {
       try {
-        const [demoMatch, totalCommittedDeliveries] = await Promise.all([
+        const [demoMatch, totalCommittedDeliveries, cluster] = await Promise.all([
           Match.findOne({ matchId: env.DEMO_MATCH_ID }).select('lastSeq status').lean(),
           Ball.countDocuments({ matchId: env.DEMO_MATCH_ID }),
+          presenceService.getClusterSummary(),
         ]);
 
         const wsMetrics = matchWsHub.getMetrics();
@@ -38,6 +42,9 @@ export function createAdminRouter(options = {}) {
           totalCommittedDeliveries,
           lastCommittedSeq: demoMatch?.lastSeq ?? 0,
           simulator: demoSimulator.getStatus(),
+          redis: redisManager.getHealth(),
+          pubsub: redisPubSubService.getMetrics(),
+          cluster,
           uptimeSeconds: Math.floor(process.uptime()),
         });
       } catch (error) {

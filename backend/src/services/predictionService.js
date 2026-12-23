@@ -13,6 +13,15 @@ import OverResult from '../models/OverResult.js';
 import Prediction from '../models/Prediction.js';
 import { eventBus as defaultEventBus } from './eventBus.js';
 import { demoSimulator } from './matchSimulator.js';
+import { redisPubSubService } from './redis/pubSubService.js';
+
+function publishOrEmit(bus, eventName, payload) {
+  if (bus === defaultEventBus) {
+    redisPubSubService.publish(eventName, payload);
+  } else {
+    bus.safeEmit(eventName, payload);
+  }
+}
 
 function createHttpError(statusCode, name, message) {
   const error = new Error(message);
@@ -238,7 +247,7 @@ export async function lockOverOnFirstDelivery(ball, eventBus = defaultEventBus) 
   });
 
   if (countInOver === 1 || lockResult.modifiedCount > 0) {
-    eventBus.safeEmit('prediction:window', {
+    publishOrEmit(eventBus, 'prediction:window', {
       type: 'prediction_window',
       matchId: ball.matchId,
       matchCycle: ball.matchCycle,
@@ -248,7 +257,7 @@ export async function lockOverOnFirstDelivery(ball, eventBus = defaultEventBus) 
     });
 
     if (over1Based < 20) {
-      eventBus.safeEmit('prediction:window', {
+      publishOrEmit(eventBus, 'prediction:window', {
         type: 'prediction_window',
         matchId: ball.matchId,
         matchCycle: ball.matchCycle,
@@ -393,7 +402,7 @@ export async function settleCompletedOver(
       { new: true }
     ).lean();
 
-    eventBus.safeEmit('over:result', {
+    publishOrEmit(eventBus, 'over:result', {
       type: 'over_result',
       matchId,
       matchCycle,
@@ -403,7 +412,7 @@ export async function settleCompletedOver(
       actualBucket,
     });
 
-    eventBus.safeEmit('leaderboard:update', {
+    publishOrEmit(eventBus, 'leaderboard:update', {
       type: 'leaderboard_update',
       matchId,
       matchCycle,
@@ -504,7 +513,7 @@ export async function cancelUnplayedOversForInnings(
   );
 
   if (cancelRes.modifiedCount > 0) {
-    eventBus.safeEmit('leaderboard:update', {
+    publishOrEmit(eventBus, 'leaderboard:update', {
       type: 'leaderboard_update',
       matchId,
       matchCycle,
