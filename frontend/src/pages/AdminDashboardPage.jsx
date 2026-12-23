@@ -15,6 +15,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useMatchWebSocket } from '../hooks/useMatchWebSocket.js';
 import { fetchRealtimeStats } from '../services/adminService.js';
+import { fetchAdminAiStats } from '../services/aiService.js';
 import { fetchAdminChatStats } from '../services/chatService.js';
 import { simulateNextBall } from '../services/matchService.js';
 import { fetchAdminPredictionStats } from '../services/predictionService.js';
@@ -34,19 +35,22 @@ export default function AdminDashboardPage() {
   const [realtimeStats, setRealtimeStats] = useState(null);
   const [predictionStats, setPredictionStats] = useState(null);
   const [chatStats, setChatStats] = useState(null);
+  const [aiStats, setAiStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(false);
 
   const loadRealtimeStats = useCallback(async () => {
     setStatsLoading(true);
     try {
-      const [{ data: rt }, { data: ps }, { data: cs }] = await Promise.all([
+      const [{ data: rt }, { data: ps }, { data: cs }, { data: ai }] = await Promise.all([
         fetchRealtimeStats(),
         fetchAdminPredictionStats(),
         fetchAdminChatStats(),
+        fetchAdminAiStats(),
       ]);
       setRealtimeStats(rt);
       setPredictionStats(ps);
       setChatStats(cs);
+      setAiStats(ai);
     } catch {
       // Keep last known metrics visible
     } finally {
@@ -339,6 +343,54 @@ export default function AdminDashboardPage() {
             ))}
           </div>
         )}
+      </section>
+
+      {/* AI Commentary, Q&A & Token Metrics */}
+      <section className="rounded-3xl border border-border-subtle bg-surface p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold text-ink">AI Commentary, Q&amp;A &amp; Summaries</h2>
+            <p className="mt-1 text-xs text-ink-dim">
+              Real metrics from <code className="font-mono text-accent">GET /api/admin/ai-stats</code>{' '}
+              · Model: <code className="font-mono text-ink">{aiStats?.gemini?.model ?? 'gemini-2.5-flash'}</code>
+            </p>
+          </div>
+          <span
+            className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase ${
+              aiStats?.gemini?.configured
+                ? 'border-accent/40 bg-accent-soft text-accent'
+                : 'border-warning/40 bg-warning-soft text-warning'
+            }`}
+          >
+            {aiStats?.gemini?.configured ? 'Gemini Connected' : 'API Key Missing'}
+          </span>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {[
+            { label: 'Commentary Jobs', value: aiStats?.commentary?.totalJobs ?? '—' },
+            { label: 'AI Generated', value: aiStats?.commentary?.generatedCount ?? '—' },
+            { label: 'Pending / Backlog', value: aiStats?.commentary?.queueBacklog ?? '—' },
+            { label: 'Failed Jobs', value: aiStats?.commentary?.failedCount ?? '—' },
+            { label: 'AI Coverage', value: aiStats ? `${aiStats.commentary.coveragePercent}%` : '—' },
+            { label: 'Avg AI Latency', value: aiStats ? `${aiStats.commentary.avgGenerationLatencyMs} ms` : '—' },
+            { label: 'Q&A Requests', value: aiStats?.qa?.totalRequests ?? '—' },
+            { label: 'Grounded Answers', value: aiStats?.qa?.groundedAnswers ?? '—' },
+            { label: 'Refusals', value: aiStats?.qa?.unsupportedRefusals ?? '—' },
+            { label: 'Innings Summaries', value: aiStats?.summaries?.generatedCount ?? '—' },
+            { label: 'Total Tokens', value: aiStats?.gemini?.tokenUsage?.totalTokens ?? 0 },
+            { label: 'Quota Errors', value: aiStats?.gemini?.quotaErrors ?? 0 },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-2xl border border-border-subtle bg-canvas p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
+                {stat.label}
+              </p>
+              <p className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">
+                {stat.value}
+              </p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* Demo Match Controls */}

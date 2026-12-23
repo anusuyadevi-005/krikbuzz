@@ -150,14 +150,51 @@ const ballSchema = new mongoose.Schema(
     },
     commentaryStatus: {
       type: String,
-      enum: ['pending', 'generated', 'failed'],
+      enum: ['pending', 'processing', 'generated', 'failed'],
       default: 'pending',
       required: true,
     },
-    // Phase 3 deterministic fact-only description (never fake AI commentary).
+    commentarySource: {
+      type: String,
+      enum: ['deterministic', 'ai'],
+      default: 'deterministic',
+      required: true,
+    },
+    // Deterministic fact-only fallback preserved even when AI commentary is generated.
+    fallbackCommentary: {
+      type: String,
+      default: null,
+    },
+    // Active display commentary (starts deterministic, updated asynchronously by AI worker).
     commentary: {
       type: String,
       required: true,
+    },
+    commentaryAttempts: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    commentaryGeneratedAt: {
+      type: Date,
+      default: null,
+    },
+    processingLeaseUntil: {
+      type: Date,
+      default: null,
+    },
+    nextRetryAt: {
+      type: Date,
+      default: null,
+    },
+    aiModel: {
+      type: String,
+      default: null,
+    },
+    aiLatencyMs: {
+      type: Number,
+      default: null,
+      min: 0,
     },
   },
   {
@@ -173,6 +210,9 @@ ballSchema.index({ matchId: 1, seq: -1 });
 
 // Supports efficient per-cycle, per-innings historical reads & replay verification.
 ballSchema.index({ matchId: 1, matchCycle: 1, innings: 1, seq: 1 });
+
+// Durable background commentary job queue index.
+ballSchema.index({ matchId: 1, commentaryStatus: 1, nextRetryAt: 1, seq: 1 });
 
 const Ball = mongoose.model('Ball', ballSchema);
 

@@ -1,0 +1,31 @@
+{
+  "environment": "local",
+  "wsUrl": "ws://127.0.0.1:5097",
+  "matchId": "demo",
+  "configuredClients": 50,
+  "activePeakClients": 50,
+  "activeEndClients": 50,
+  "connectionFailures": 0,
+  "baselineSeq": 0,
+  "expectedMaxSeq": 10,
+  "expectedBallCount": 10,
+  "totalExpectedDeliveries": 500,
+  "totalReceivedDeliveries": 500,
+  "deliveryPercentage": 100,
+  "missingDeliveries": 0,
+  "duplicateDeliveries": 0,
+  "outOfOrderDeliveries": 0,
+  "latencyMs": {
+    "min": 12,
+    "avg": 20.59,
+    "median": 20,
+    "p95": 29,
+    "p99": 31,
+    "max": 31,
+    "count": 500
+  },
+  "maxAllowedLatencyMs": 1000,
+  "totalDurationSec": 26.25,
+  "passed": true,
+  "generatedAt": "2026-12-23T09:58:46.373Z"
+}

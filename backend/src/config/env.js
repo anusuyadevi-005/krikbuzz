@@ -13,20 +13,13 @@ function parsePositiveInt(raw, fallback, min = 1) {
   return Number.isInteger(parsed) && parsed >= min ? parsed : fallback;
 }
 
+function parseBool(raw, fallback = true) {
+  if (raw === undefined) return fallback;
+  return raw.toLowerCase() !== 'false';
+}
+
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isTest = nodeEnv === 'test';
-const rawSimulatorEnabled = process.env.SIMULATOR_ENABLED;
-const simulatorEnabled = isTest
-  ? false
-  : rawSimulatorEnabled === undefined
-    ? true
-    : rawSimulatorEnabled.toLowerCase() !== 'false';
-
-const rawAiModerationEnabled = process.env.AI_MODERATION_ENABLED;
-const aiModerationEnabled =
-  rawAiModerationEnabled === undefined
-    ? true
-    : rawAiModerationEnabled.toLowerCase() !== 'false';
 
 function parseOrigins(rawOrigins) {
   return rawOrigins
@@ -45,14 +38,23 @@ export const env = Object.freeze({
   ALLOWED_ORIGINS: parseOrigins(process.env.CLIENT_URL || 'http://localhost:5173'),
   GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
   GEMINI_MODEL: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash',
-  AI_MODERATION_ENABLED: aiModerationEnabled,
+  AI_MODERATION_ENABLED: parseBool(process.env.AI_MODERATION_ENABLED, true),
   AI_MODERATION_TIMEOUT_MS: parsePositiveInt(process.env.AI_MODERATION_TIMEOUT_MS, 5000, 250),
+  AI_COMMENTARY_ENABLED: isTest ? false : parseBool(process.env.AI_COMMENTARY_ENABLED, true),
+  AI_QA_ENABLED: parseBool(process.env.AI_QA_ENABLED, true),
+  AI_SUMMARY_ENABLED: isTest ? false : parseBool(process.env.AI_SUMMARY_ENABLED, true),
+  AI_COMMENTARY_CONCURRENCY: parsePositiveInt(process.env.AI_COMMENTARY_CONCURRENCY, 2, 1),
+  AI_COMMENTARY_BATCH_SIZE: parsePositiveInt(process.env.AI_COMMENTARY_BATCH_SIZE, 4, 1),
+  AI_REQUEST_TIMEOUT_MS: parsePositiveInt(process.env.AI_REQUEST_TIMEOUT_MS, 10000, 250),
+  AI_MAX_RETRIES: parsePositiveInt(process.env.AI_MAX_RETRIES, 3, 0),
+  AI_QA_RATE_LIMIT: parsePositiveInt(process.env.AI_QA_RATE_LIMIT, 5, 1),
+  AI_QA_RATE_WINDOW_MS: parsePositiveInt(process.env.AI_QA_RATE_WINDOW_MS, 60000, 1000),
   REDIS_URL: process.env.REDIS_URL || '',
   ADMIN_NAME: process.env.ADMIN_NAME || '',
   ADMIN_EMAIL: process.env.ADMIN_EMAIL || '',
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || '',
   DEMO_MATCH_ID: (process.env.DEMO_MATCH_ID || 'demo').trim() || 'demo',
-  SIMULATOR_ENABLED: simulatorEnabled,
+  SIMULATOR_ENABLED: isTest ? false : parseBool(process.env.SIMULATOR_ENABLED, true),
   SIMULATION_INTERVAL_MS: parsePositiveInt(process.env.SIMULATION_INTERVAL_MS, 2500, 50),
   WS_HEARTBEAT_INTERVAL_MS: parsePositiveInt(process.env.WS_HEARTBEAT_INTERVAL_MS, 30000, 50),
   WS_MAX_BUFFERED_BYTES: parsePositiveInt(process.env.WS_MAX_BUFFERED_BYTES, 1048576, 1024),

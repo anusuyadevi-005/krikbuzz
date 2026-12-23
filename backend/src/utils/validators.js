@@ -101,6 +101,23 @@ export const predictionSchema = z.object({
 });
 
 export const MAX_CHAT_LENGTH = 500;
+export const MAX_QUESTION_LENGTH = 400;
+
+/**
+ * Strict Ask the Match question schema.
+ */
+export const askQuestionSchema = z
+  .object({
+    question: z
+      .string({
+        error: (issue) =>
+          issue.input === undefined ? 'Question is required' : 'Question must be a string',
+      })
+      .trim()
+      .min(1, 'Question cannot be empty')
+      .max(MAX_QUESTION_LENGTH, `Question must not exceed ${MAX_QUESTION_LENGTH} characters`),
+  })
+  .strict();
 
 /**
  * Strict fan chat message schema.

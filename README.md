@@ -1,6 +1,6 @@
 # Krikbuzz Live — Real-Time AI-Powered Cricket Match Centre
 
-> **Status:** Phase 6 Complete (Real-Time Fan Chat & AI Moderation) — Authenticated fan chat with official `@google/genai` Gemini moderation (`HTTP 422`), sliding-window rate limiting (`5 msgs / 10s`, `HTTP 429`), separate `chatSeq` history recovery, and admin moderation stats are active. AI ball-by-ball commentary, Ask the Match, innings summaries, and Redis scaling arrive in Phase 7+.
+> **Status:** Phase 7 Complete (AI Ball-by-Ball Commentary, Grounded Match Q&A & AI Innings Summaries) — Asynchronous micro-batched commentary worker, structured RAG `POST /api/matches/:id/ask` with 6-layer hallucination protection, 3-highlight innings summaries (G2), and admin AI metrics are active. Redis scaling, PWA offline support, push notifications, and voice input remain reserved for later phases.
 
 Krikbuzz Live is a scalable, mobile-first cricket match centre being built in disciplined phases for automated API evaluation, a 50-client native WebSocket load test, live deployment, and a 20-minute technical walkthrough.
 
@@ -17,7 +17,7 @@ Krikbuzz Live is a scalable, mobile-first cricket match centre being built in di
 | Match Engine | Pure JS scoring engine + serialized `MatchSimulator` + safe `eventBus` | Active (Phase 3) |
 | Real-time | Native WebSocket (`ws`) — **not Socket.IO** | **Active (Phase 4)** |
 | Predictions / Leaderboard | Next-over predictions (0-5 / 6-10 / 11+), auto-settlement & live standings | **Active (Phase 5)** |
-| Chat & AI | Moderated fan chat (`@google/genai` Gemini + 5/10s rate limit) | **Active (Phase 6)** — Commentary/Q&A in Phase 7 |
+| Chat & AI | Moderated fan chat, async AI commentary, grounded Q&A & innings summaries (`@google/genai`) | **Active (Phase 7)** |
 | Testing | Vitest + Supertest + `mongodb-memory-server` | Active |
 
 ---
@@ -37,6 +37,15 @@ GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.5-flash
 AI_MODERATION_ENABLED=true
 AI_MODERATION_TIMEOUT_MS=5000
+AI_COMMENTARY_ENABLED=true
+AI_QA_ENABLED=true
+AI_SUMMARY_ENABLED=true
+AI_COMMENTARY_CONCURRENCY=2
+AI_COMMENTARY_BATCH_SIZE=4
+AI_REQUEST_TIMEOUT_MS=10000
+AI_MAX_RETRIES=3
+AI_QA_RATE_LIMIT=5
+AI_QA_RATE_WINDOW_MS=60000
 REDIS_URL=
 ADMIN_NAME=Match Admin
 ADMIN_EMAIL=admin@example.com
@@ -111,6 +120,9 @@ Full request/response examples and error codes live in [docs/api-contract.md](do
 - `GET /api/matches/:id/chat` → Public approved chat history (`?since=`, `?before=`, `?limit=`)
 - `GET /api/admin/chat-stats` → Admin only (`401` / `403` / `200`)
 - `DELETE /api/admin/chat/:messageId` → Admin soft-removal (`200` / `404`)
+- `POST /api/matches/:id/ask` → Auth + grounded Match Q&A (`200` / `400` / `401` / `404` / `429`)
+- `GET /api/matches/:id/summary` → Public persisted innings summaries (3 highlights)
+- `GET /api/admin/ai-stats` → Admin only (`401` / `403` / `200`)
 
 ---
 
@@ -125,3 +137,4 @@ Full request/response examples and error codes live in [docs/api-contract.md](do
 - [Phase 4 Walkthrough — Native WebSocket & Replay](docs/phase-4.md)
 - [Phase 5 Walkthrough — Predictions & Leaderboard](docs/phase-5.md)
 - [Phase 6 Walkthrough — Fan Chat & AI Moderation](docs/phase-6.md)
+- [Phase 7 Walkthrough — AI Commentary, Grounded Q&A & Summaries](docs/phase-7.md)

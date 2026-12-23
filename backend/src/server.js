@@ -8,6 +8,7 @@ import {
   recoverUnsettledOvers,
 } from './services/predictionService.js';
 import { matchWsHub } from './websocket/wsServer.js';
+import { commentaryWorker } from './workers/commentaryWorker.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -35,8 +36,9 @@ async function shutdown(signal, exitCode = 0) {
   forceExitTimer.unref();
 
   try {
-    // Stop simulator first so no new deliveries begin during shutdown.
+    // Stop simulator and background AI worker cleanly before closing HTTP/WS/DB.
     await demoSimulator.stop();
+    await commentaryWorker.stop();
 
     if (detachPredictionListeners) {
       detachPredictionListeners();
@@ -90,6 +92,10 @@ async function startServer() {
       );
     } else {
       console.log('[Simulator] Disabled via SIMULATOR_ENABLED=false.');
+    }
+
+    if (dbStatus.connected) {
+      commentaryWorker.start();
     }
 
     if (!env.JWT_SECRET || env.JWT_SECRET.trim().length < 16) {

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { createAiControllers } from '../controllers/ai.controller.js';
 import { createChatControllers } from '../controllers/chat.controller.js';
 import {
   getMatchBalls,
@@ -20,6 +21,10 @@ export function createMatchRouter(options = {}) {
     rateLimiter: options.chatRateLimiter,
     moderator: options.moderator,
   });
+  const aiControllers = createAiControllers({
+    qaRateLimiter: options.qaRateLimiter,
+    geminiService: options.geminiService,
+  });
 
   // Public read endpoints (mandatory API contract)
   router.get('/', listMatches);
@@ -28,11 +33,13 @@ export function createMatchRouter(options = {}) {
   router.get('/:id/prediction-window', getMatchPredictionWindow);
   router.get('/:id/leaderboard', getMatchLeaderboard);
   router.get('/:id/chat', chatControllers.getMatchChatHistory);
+  router.get('/:id/summary', aiControllers.getMatchSummaries);
 
-  // Authenticated fan prediction & chat endpoints
+  // Authenticated fan prediction, chat & AI Q&A endpoints
   router.post('/:id/predictions', authenticate, createPrediction);
   router.get('/:id/predictions/me', authenticate, getMyMatchPredictions);
   router.post('/:id/chat', authenticate, chatControllers.postChatMessage);
+  router.post('/:id/ask', authenticate, aiControllers.askMatch);
 
   // Admin-only simulation endpoint (uses shared serialized simulator)
   router.post('/:id/simulate', authenticate, requireRole('admin'), simulateMatchBall);

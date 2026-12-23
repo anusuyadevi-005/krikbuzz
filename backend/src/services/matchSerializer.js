@@ -105,6 +105,8 @@ export function formatBall(ball) {
     runRate: roundDisplay(ball.runRate),
     timestamp: ball.timestamp,
     commentaryStatus: ball.commentaryStatus,
+    commentarySource: ball.commentarySource ?? 'deterministic',
+    fallbackCommentary: ball.fallbackCommentary ?? ball.commentary,
     commentary: ball.commentary,
   };
 }

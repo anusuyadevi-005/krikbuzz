@@ -48,7 +48,7 @@ export default function BallFeed({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full border border-border-strong bg-canvas px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-dim">
-            Deterministic Descriptions (No AI yet)
+            AI updates asynchronously · Deterministic fallback
           </span>
           {onLoadHistory && (
             <button
@@ -110,11 +110,26 @@ export default function BallFeed({
                     </span>
                   </p>
                   <p className="mt-1 text-sm text-ink">{ball.commentary}</p>
-                  <p className="mt-1 font-mono text-[11px] tabular-nums text-ink-dim">
-                    Score: {ball.cumulativeRuns}/{ball.cumulativeWickets} · RR{' '}
-                    {Number(ball.runRate).toFixed(2)}
-                    {!ball.isLegal && ' · Illegal delivery'}
-                  </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] tabular-nums text-ink-dim">
+                    <span>
+                      Score: {ball.cumulativeRuns}/{ball.cumulativeWickets} · RR{' '}
+                      {Number(ball.runRate).toFixed(2)}
+                      {!ball.isLegal && ' · Illegal delivery'}
+                    </span>
+                    {ball.commentarySource === 'ai' ? (
+                      <span className="rounded bg-accent-soft px-1.5 py-0.5 font-sans text-[9px] font-bold uppercase tracking-wide text-accent">
+                        AI Commentary
+                      </span>
+                    ) : ball.commentaryStatus === 'pending' || ball.commentaryStatus === 'processing' ? (
+                      <span className="rounded bg-warning-soft px-1.5 py-0.5 font-sans text-[9px] font-semibold uppercase tracking-wide text-warning">
+                        Fallback · AI Pending
+                      </span>
+                    ) : (
+                      <span className="rounded bg-surface-elevated px-1.5 py-0.5 font-sans text-[9px] font-semibold uppercase tracking-wide text-ink-dim">
+                        Deterministic
+                      </span>
+                    )}
+                  </div>
                 </div>
               </li>
             );

@@ -35,6 +35,7 @@ export function buildBallMessage(ball) {
     cumulativeLegalBalls: ball.cumulativeLegalBalls,
     runRate: ball.runRate,
     commentaryStatus: ball.commentaryStatus ?? 'pending',
+    commentarySource: ball.commentarySource ?? 'deterministic',
     commentary: ball.commentary,
     timestamp: isoTimestamp,
   };

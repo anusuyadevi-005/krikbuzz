@@ -197,6 +197,16 @@ export class MatchWebSocketHub {
       );
     }
 
+    // Phase 7 async AI commentary & innings summary events (never modifies ball `seq`).
+    for (const aiEvent of ['commentary:update', 'innings:summary']) {
+      this.unsubscribers.push(
+        this.broadcaster.subscribe(aiEvent, (payload) => {
+          if (!payload?.matchId) return;
+          this.registry.broadcastMatchEvent(payload.matchId, JSON.stringify(payload));
+        })
+      );
+    }
+
     // Periodic native ping/pong heartbeat monitoring.
     this.heartbeatTimer = setInterval(() => {
       this._runHeartbeat();

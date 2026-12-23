@@ -67,8 +67,10 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
   const [incomingChatEvent, setIncomingChatEvent] = useState(null);
   const [removedChatEvent, setRemovedChatEvent] = useState(null);
   const [wsReconnectCount, setWsReconnectCount] = useState(0);
+  const [latestInningsSummary, setLatestInningsSummary] = useState(null);
 
   const wsRef = useRef(null);
+  const pendingCommentaryRef = useRef(new Map());
   const reconnectTimerRef = useRef(null);
   const reconnectAttemptRef = useRef(0);
   const lastSeqRef = useRef(0);
@@ -178,8 +180,21 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
         }
 
         const existingRecent = Array.isArray(prev.recentBalls) ? prev.recentBalls : [];
+        const bufferedCommentary = pendingCommentaryRef.current.get(ball.seq);
+        if (bufferedCommentary) {
+          pendingCommentaryRef.current.delete(ball.seq);
+        }
+        const mergedBall = bufferedCommentary
+          ? {
+              ...ball,
+              commentary: bufferedCommentary.commentary,
+              commentarySource: bufferedCommentary.source,
+              commentaryStatus: 'generated',
+            }
+          : ball;
+
         const dedupedRecent = [
-          ball,
+          mergedBall,
           ...existingRecent.filter((item) => item.seq !== ball.seq),
         ].slice(0, MAX_FEED_BALLS);
 
@@ -386,6 +401,42 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
 
         if (msg.type === 'chat_removed' && msg.messageId) {
           setRemovedChatEvent({ messageId: msg.messageId, chatSeq: msg.chatSeq });
+          return;
+        }
+
+        if (msg.type === 'commentary_update' && Number.isSafeInteger(msg.ballSeq)) {
+          setSnapshot((prev) => {
+            if (!prev?.recentBalls) {
+              pendingCommentaryRef.current.set(msg.ballSeq, msg);
+              return prev;
+            }
+            const found = prev.recentBalls.some((b) => b.seq === msg.ballSeq);
+            if (!found) {
+              // Buffer in case commentary arrives before ball item is loaded.
+              if (pendingCommentaryRef.current.size < 200) {
+                pendingCommentaryRef.current.set(msg.ballSeq, msg);
+              }
+              return prev;
+            }
+            return {
+              ...prev,
+              recentBalls: prev.recentBalls.map((b) =>
+                b.seq === msg.ballSeq
+                  ? {
+                      ...b,
+                      commentary: msg.commentary,
+                      commentarySource: msg.source || 'ai',
+                      commentaryStatus: 'generated',
+                    }
+                  : b
+              ),
+            };
+          });
+          return;
+        }
+
+        if (msg.type === 'innings_summary') {
+          setLatestInningsSummary(msg);
         }
       };
 
@@ -485,6 +536,7 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
     incomingChatEvent,
     removedChatEvent,
     wsReconnectCount,
+    latestInningsSummary,
     loadFullHistory,
     refresh: () => refreshAuthoritativeSnapshot({ silent: true }),
   };

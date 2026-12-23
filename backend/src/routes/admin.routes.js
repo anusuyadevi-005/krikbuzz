@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
+import { createAiControllers } from '../controllers/ai.controller.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import Ball from '../models/Ball.js';
 import Match from '../models/Match.js';
@@ -11,6 +12,10 @@ import { matchWsHub } from '../websocket/wsServer.js';
 
 export function createAdminRouter(options = {}) {
   const router = Router();
+  const aiControllers = createAiControllers({
+    qaRateLimiter: options.qaRateLimiter,
+    geminiService: options.geminiService,
+  });
 
   /**
    * GET /api/admin/realtime-stats
@@ -106,6 +111,12 @@ export function createAdminRouter(options = {}) {
       }
     }
   );
+
+  /**
+   * GET /api/admin/ai-stats
+   * Admin-only real operational AI commentary, Q&A, summary & token metrics.
+   */
+  router.get('/ai-stats', authenticate, requireRole('admin'), aiControllers.getAdminAiStats);
 
   return router;
 }

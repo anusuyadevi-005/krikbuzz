@@ -326,6 +326,33 @@ Protected (**Admin only**). Returns real moderation counts, rejection categories
 
 ---
 
-## Reserved Future Endpoints
+## Phase 7 — AI Commentary, Grounded Match Q&A & Innings Summaries
 
-- `POST /api/matches/:id/ask` (Phase 7)
+### `POST /api/matches/:id/ask`
+Protected (`Authorization: Bearer <token>`). Rate-limited (`AI_QA_RATE_LIMIT=5` per `AI_QA_RATE_WINDOW_MS=60000`).
+
+**Request:** `{ "question": "Who is the highest run scorer in this match?" }`
+
+**Response (`200 OK`):**
+```json
+{
+  "answer": "Virat Kohli is the highest run scorer in this match cycle with 48 runs from 31 balls.",
+  "asOfSeq": 64,
+  "matchCycle": 1,
+  "innings": 1,
+  "grounded": true,
+  "source": "ai",
+  "sourceReferences": ["batting_leaders"]
+}
+```
+Errors: `400` invalid question, `401` unauth, `404` unknown match, `429` rate limit exceeded.
+
+### `GET /api/matches/:id/summary`
+Public. Optional query params: `?matchCycle=N&innings=1|2`. Returns persisted innings summaries with **exactly three highlights** and `source: "ai" | "deterministic"`.
+
+### `GET /api/admin/ai-stats`
+Protected (**Admin only**). Returns real Gemini connection status, model, token usage, commentary job counts/backlog/coverage/avg latency, Q&A counts/refusals, and innings summary count.
+
+### Additional WebSocket Events (Phase 7 — never modifies ball `seq`)
+- `{ "type": "commentary_update", "matchId": "demo", "matchCycle": 1, "ballSeq": 105, "commentary": "...", "source": "ai" }`
+- `{ "type": "innings_summary", "matchId": "demo", "matchCycle": 1, "innings": 1, "summary": "...", "highlights": ["...", "...", "..."], "source": "ai" }`

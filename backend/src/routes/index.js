@@ -16,17 +16,26 @@ export function createApiRouter(options = {}) {
   // Phase 2 authentication endpoints: /api/auth/signup, /api/auth/login, /api/auth/me
   router.use('/auth', createAuthRouter(options.authRateLimit));
 
-  // Phase 3–6 match endpoints: list, snapshot, replay, predictions, leaderboard, chat, simulate
+  // Phase 3–7 match endpoints
   router.use(
     '/matches',
     createMatchRouter({
       chatRateLimiter: options.chatRateLimiter,
       moderator: options.moderator,
+      qaRateLimiter: options.qaRateLimiter,
+      geminiService: options.geminiService,
     })
   );
 
-  // Phase 4–6 admin monitoring endpoints
-  router.use('/admin', createAdminRouter({ chatRateLimiter: options.chatRateLimiter }));
+  // Phase 4–7 admin monitoring endpoints
+  router.use(
+    '/admin',
+    createAdminRouter({
+      chatRateLimiter: options.chatRateLimiter,
+      qaRateLimiter: options.qaRateLimiter,
+      geminiService: options.geminiService,
+    })
+  );
 
   return router;
 }

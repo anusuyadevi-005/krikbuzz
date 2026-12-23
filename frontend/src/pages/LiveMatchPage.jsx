@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { AlertTriangle, Loader2, RefreshCw, WifiOff } from 'lucide-react';
+import AskMatchPanel from '../components/match/AskMatchPanel.jsx';
 import BallFeed from '../components/match/BallFeed.jsx';
 import FanChatPanel from '../components/match/FanChatPanel.jsx';
+import InningsInsightsCard from '../components/match/InningsInsightsCard.jsx';
 import MatchHeader from '../components/match/MatchHeader.jsx';
 import PredictionPanel from '../components/match/PredictionPanel.jsx';
 import ScoreboardCard from '../components/match/ScoreboardCard.jsx';
@@ -22,6 +24,7 @@ export default function LiveMatchPage() {
     incomingChatEvent,
     removedChatEvent,
     wsReconnectCount,
+    latestInningsSummary,
     loadFullHistory,
     refresh,
   } = useMatchWebSocket('demo');
@@ -115,6 +118,13 @@ export default function LiveMatchPage() {
         predictionWindowEvent={predictionWindowEvent}
         lastOverResult={lastOverResult}
       />
+
+      <InningsInsightsCard
+        matchId="demo"
+        latestInningsSummary={latestInningsSummary}
+      />
+
+      <AskMatchPanel matchId="demo" />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
         <div className="space-y-6">
