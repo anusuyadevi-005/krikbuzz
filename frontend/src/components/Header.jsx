@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import ConnectionStatus from './ConnectionStatus.jsx';
+import PwaInstallButton from './PwaInstallButton.jsx';
 import { PLANNED_FEATURES } from '../utils/features.js';
 
 /**
@@ -55,7 +56,7 @@ export default function Header({ health }) {
               Krikbuzz <span className="text-accent">Live</span>
             </span>
             <span className="mt-0.5 text-[10px] font-medium uppercase tracking-widest text-ink-dim">
-              Phase 6 · Fan Chat
+              Phase 9 · Distributed
             </span>
           </span>
         </Link>
@@ -82,6 +83,10 @@ export default function Header({ health }) {
         <div className="flex items-center gap-2">
           <div className="hidden xl:block">
             <ConnectionStatus {...health} variant="compact" />
+          </div>
+
+          <div className="hidden sm:block">
+            <PwaInstallButton />
           </div>
 
           <div className="hidden items-center gap-2 sm:flex">
@@ -152,8 +157,9 @@ export default function Header({ health }) {
           aria-label="Mobile"
           className="border-t border-border-subtle bg-surface px-4 pb-4 pt-3 lg:hidden"
         >
-          <div className="mb-3 xl:hidden">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 xl:hidden">
             <ConnectionStatus {...health} variant="compact" />
+            <PwaInstallButton />
           </div>
 
           <div className="flex flex-col gap-1">

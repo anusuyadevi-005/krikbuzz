@@ -62,7 +62,7 @@ export default function MatchHeader({
           </div>
 
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-dim">
-            <span>Native WebSocket stream with sequence replay &amp; deduplication</span>
+            <span>Native WebSocket stream with replay, Redis scaling &amp; offline scorecard</span>
             {lastUpdated && (
               <span className="inline-flex items-center gap-1">
                 <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />

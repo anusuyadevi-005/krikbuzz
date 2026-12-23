@@ -10,6 +10,7 @@
     "preview": "vite preview --port 4173"
   },
   "dependencies": {
+    "idb": "^8.0.4",
     "krikbuzz-live": "file:..",
     "lucide-react": "^0.487.0",
     "react": "^19.0.0",
@@ -20,6 +21,7 @@
     "@tailwindcss/vite": "^4.0.15",
     "@vitejs/plugin-react": "^4.3.4",
     "tailwindcss": "^4.0.15",
-    "vite": "^6.2.2"
+    "vite": "^6.2.2",
+    "vite-plugin-pwa": "^2.0.0"
   }
 }

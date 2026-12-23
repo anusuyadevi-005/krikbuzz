@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline — Krikbuzz Live</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #070b14;
+        color: #f8fafc;
+        font-family: system-ui, -apple-system, sans-serif;
+        padding: 1.5rem;
+      }
+      .card {
+        max-width: 420px;
+        background: #0f172a;
+        border: 1px solid #1e293b;
+        border-radius: 1.5rem;
+        padding: 2rem;
+        text-align: center;
+      }
+      h1 { color: #10b981; margin: 0 0 0.75rem; font-size: 1.5rem; }
+      p { color: #94a3b8; font-size: 0.9rem; line-height: 1.5; }
+      button {
+        margin-top: 1.25rem;
+        background: #10b981;
+        color: #070b14;
+        border: 0;
+        border-radius: 0.75rem;
+        padding: 0.65rem 1.25rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>You&apos;re Offline</h1>
+      <p>
+        Krikbuzz Live couldn&apos;t reach the network right now. Reconnect to resume the
+        live WebSocket stream, predictions, chat, and AI assistant.
+      </p>
+      <button type="button" onclick="window.location.reload()">Try Again</button>
+    </div>
+  </body>
+</html>

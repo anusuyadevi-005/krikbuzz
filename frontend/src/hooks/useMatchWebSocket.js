@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_BASE_URL } from '../services/api.js';
 import { fetchMatchBalls, fetchMatchSnapshot } from '../services/matchService.js';
+import { loadOfflineScorecard, saveOfflineScorecard } from '../utils/offlineStore.js';
 
 const MAX_FEED_BALLS = 40;
 const BASE_BACKOFF_MS = 1000;
@@ -68,6 +69,8 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
   const [removedChatEvent, setRemovedChatEvent] = useState(null);
   const [wsReconnectCount, setWsReconnectCount] = useState(0);
   const [latestInningsSummary, setLatestInningsSummary] = useState(null);
+  const [isOfflineSnapshot, setIsOfflineSnapshot] = useState(false);
+  const [offlineSyncedAt, setOfflineSyncedAt] = useState(null);
 
   const wsRef = useRef(null);
   const pendingCommentaryRef = useRef(new Map());
@@ -103,11 +106,27 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
           lastSeqRef.current = data.lastSeq;
         }
         setError(null);
+        setIsOfflineSnapshot(false);
+        setOfflineSyncedAt(null);
         setLastUpdated(new Date());
+        // Persist public scorecard snapshot for offline viewing (never tokens or private data).
+        saveOfflineScorecard(data);
         return data;
       } catch (err) {
         if (!disposedRef.current) {
-          setError(err.message || 'Unable to load match snapshot.');
+          // On initial load failure (or offline), attempt to serve the last synced public scorecard.
+          const cached = await loadOfflineScorecard(matchId);
+          if (cached?.snapshot) {
+            setSnapshot((prev) => prev || cached.snapshot);
+            setIsOfflineSnapshot(true);
+            setOfflineSyncedAt(cached.syncedAt || null);
+            if (!navigator.onLine) {
+              setConnectionState('offline');
+            }
+            setError(null);
+          } else {
+            setError(err.message || 'Unable to load match snapshot.');
+          }
         }
         return null;
       } finally {
@@ -160,6 +179,8 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
       lastSeqRef.current = ball.seq;
       setLastBallSeq(ball.seq);
       setLastUpdated(new Date(ball.timestamp || Date.now()));
+      setIsOfflineSnapshot(false);
+      setOfflineSyncedAt(null);
       setError(null);
 
       let needsFullSnapshotRefresh = false;
@@ -537,6 +558,8 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
     removedChatEvent,
     wsReconnectCount,
     latestInningsSummary,
+    isOfflineSnapshot,
+    offlineSyncedAt,
     loadFullHistory,
     refresh: () => refreshAuthoritativeSnapshot({ silent: true }),
   };

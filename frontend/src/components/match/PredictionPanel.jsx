@@ -26,6 +26,7 @@ export default function PredictionPanel({
   matchId = 'demo',
   predictionWindowEvent,
   lastOverResult,
+  isOffline = false,
 }) {
   const { isAuthenticated } = useAuth();
 
@@ -82,7 +83,7 @@ export default function PredictionPanel({
   const isLocked = !windowInfo || windowInfo.status !== 'open' || windowInfo.over === null;
 
   async function handleSubmit() {
-    if (!selectedBucket || isLocked || currentWindowPrediction || submitting) return;
+    if (!selectedBucket || isLocked || currentWindowPrediction || submitting || isOffline) return;
 
     setSubmitting(true);
     setError('');
@@ -189,7 +190,11 @@ export default function PredictionPanel({
             currentWindowPrediction?.bucket === option.id ||
             (!currentWindowPrediction && selectedBucket === option.id);
           const disabled =
-            !isAuthenticated || isLocked || Boolean(currentWindowPrediction) || submitting;
+            !isAuthenticated ||
+            isLocked ||
+            Boolean(currentWindowPrediction) ||
+            submitting ||
+            isOffline;
 
           return (
             <button
@@ -260,7 +265,7 @@ export default function PredictionPanel({
         ) : (
           <button
             type="button"
-            disabled={!selectedBucket || isLocked || submitting}
+            disabled={!selectedBucket || isLocked || submitting || isOffline}
             onClick={handleSubmit}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-canvas transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -269,6 +274,8 @@ export default function PredictionPanel({
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 Submitting…
               </>
+            ) : isOffline ? (
+              'Unavailable Offline'
             ) : isLocked ? (
               'Prediction Window Locked'
             ) : (
