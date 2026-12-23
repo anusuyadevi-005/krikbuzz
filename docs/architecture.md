@@ -15,7 +15,7 @@ flowchart LR
     Worker["Async AI Worker<br/>(backend/src/workers)"]
     DB[("MongoDB<br/>(Mongoose)")]
     Gemini["Gemini API"]
-    Redis[("Redis Pub/Sub<br/>(Phase 6 Scaling)")]
+    Redis[("Redis Pub/Sub + Locks<br/>(Phase 9 Scaling)")]
 
     Client -- "HTTPS JSON" --> API
     Client <-- "Native WebSocket" --> WS
@@ -63,16 +63,18 @@ flowchart LR
 | Method / Protocol | Path | Phase |
 | --- | --- | --- |
 | `GET` | `/api/health` | **Phase 1 (Implemented)** |
-| `POST` | `/api/auth/signup` | Phase 2 |
-| `POST` | `/api/auth/login` | Phase 2 |
-| `GET` | `/api/matches` | Phase 3 |
-| `GET` | `/api/matches/:id/balls?since=seq` | Phase 3 |
-| `WS` | `/ws?matchId=demo&since=seq` | Phase 3 |
-| `POST` | `/api/matches/:id/simulate` | Phase 3 |
-| `POST` | `/api/matches/:id/predictions` | Phase 4 |
-| `GET` | `/api/matches/:id/leaderboard` | Phase 4 |
-| `POST` | `/api/matches/:id/chat` | Phase 5 |
-| `POST` | `/api/matches/:id/ask` | Phase 5 |
+| `POST` | `/api/auth/signup` | **Phase 2 (Implemented)** |
+| `POST` | `/api/auth/login` | **Phase 2 (Implemented)** |
+| `GET` | `/api/matches` | **Phase 3 (Implemented)** |
+| `GET` | `/api/matches/:id/balls?since=seq` | **Phase 3 (Implemented)** |
+| `WS` | `/ws?matchId=demo&since=seq` | **Phase 4 / Phase 9 Redis (Implemented)** |
+| `POST` | `/api/matches/:id/simulate` | **Phase 3 / Phase 9 Fenced (Implemented)** |
+| `POST` | `/api/matches/:id/predictions` | **Phase 5 (Implemented)** |
+| `GET` | `/api/matches/:id/leaderboard` | **Phase 5 (Implemented)** |
+| `POST` | `/api/matches/:id/chat` | **Phase 6 / Phase 9 Lua Limit (Implemented)** |
+| `POST` | `/api/matches/:id/ask` | **Phase 7 / Phase 9 Voice (Implemented)** |
+| `GET` | `/api/matches/:id/summary` | **Phase 7 (Implemented)** |
+| `*` | `/api/notifications/*` | **Phase 9 (Implemented)** |
 
 ## 5. Future Real-Time Delivery Flow (Zero Blocking, Ordered Replay)
 

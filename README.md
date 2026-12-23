@@ -1,6 +1,6 @@
 # Krikbuzz Live — Real-Time AI-Powered Cricket Match Centre
 
-> **Status:** Phase 7 Complete (AI Ball-by-Ball Commentary, Grounded Match Q&A & AI Innings Summaries) — Asynchronous micro-batched commentary worker, structured RAG `POST /api/matches/:id/ask` with 6-layer hallucination protection, 3-highlight innings summaries (G2), and admin AI metrics are active. Redis scaling, PWA offline support, push notifications, and voice input remain reserved for later phases.
+> **Status:** Phase 9 Complete (Scalability & Bonus Features) — Redis Pub/Sub multi-instance broadcasting (G1), distributed simulator leadership with fencing tokens, atomic Redis Lua rate limiting, TTL-based cluster presence, installable PWA + IndexedDB offline scorecard, opt-in Web Push wicket alerts, voice-powered Ask the Match, and Docker/Nginx containerization are implemented. Note: live multi-instance Docker/Redis, live Gemini, live MongoDB Atlas, and live VAPID browser push delivery require external configuration and are clearly documented as unverified locally.
 
 Krikbuzz Live is a scalable, mobile-first cricket match centre being built in disciplined phases for automated API evaluation, a 50-client native WebSocket load test, live deployment, and a 20-minute technical walkthrough.
 
@@ -18,6 +18,7 @@ Krikbuzz Live is a scalable, mobile-first cricket match centre being built in di
 | Real-time | Native WebSocket (`ws`) — **not Socket.IO** | **Active (Phase 4)** |
 | Predictions / Leaderboard | Next-over predictions (0-5 / 6-10 / 11+), auto-settlement & live standings | **Active (Phase 5)** |
 | Chat & AI | Moderated fan chat, async AI commentary, grounded Q&A & innings summaries (`@google/genai`) | **Active (Phase 7)** |
+| Scaling & Bonus | Redis Pub/Sub + Lua limiter + leader lock, PWA/IndexedDB, Web Push, Web Speech API, Docker/Nginx | **Active (Phase 9)** |
 | Testing | Vitest + Supertest + `mongodb-memory-server` | Active |
 
 ---
@@ -123,6 +124,10 @@ Full request/response examples and error codes live in [docs/api-contract.md](do
 - `POST /api/matches/:id/ask` → Auth + grounded Match Q&A (`200` / `400` / `401` / `404` / `429`)
 - `GET /api/matches/:id/summary` → Public persisted innings summaries (3 highlights)
 - `GET /api/admin/ai-stats` → Admin only (`401` / `403` / `200`)
+- `GET /api/notifications/public-key` → Public VAPID key config (never exposes private key)
+- `POST /api/notifications/subscribe` → Auth opt-in push subscription (`201` / `400` / `401` / `403`)
+- `DELETE /api/notifications/subscribe` → Auth opt-out (`200` / `403` / `404`)
+- `GET /api/notifications/preferences` → Auth notification preferences (no raw keys)
 
 ---
 
@@ -138,3 +143,10 @@ Full request/response examples and error codes live in [docs/api-contract.md](do
 - [Phase 5 Walkthrough — Predictions & Leaderboard](docs/phase-5.md)
 - [Phase 6 Walkthrough — Fan Chat & AI Moderation](docs/phase-6.md)
 - [Phase 7 Walkthrough — AI Commentary, Grounded Q&A & Summaries](docs/phase-7.md)
+- [Phase 9 Walkthrough — Scalability & Bonus Features](docs/phase-9.md)
+- [Redis Architecture](docs/redis-architecture.md)
+- [Scaling to 100,000 Fans](docs/scaling-100k.md)
+- [PWA & Offline Scorecard](docs/pwa-offline.md)
+- [Wicket Push Notifications](docs/push-notifications.md)
+- [Voice-Powered Assistant](docs/voice-assistant.md)
+- [Multi-Instance Test Results](docs/multi-instance-test-results.md)

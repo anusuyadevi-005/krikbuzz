@@ -1,0 +1,14 @@
+# Override file for quick local single-command Redis + 2-instance scaling smoke tests.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.scale.yml up --build
+services:
+  backend-a:
+    environment:
+      SIMULATOR_LEASE_TTL_MS: 8000
+      SIMULATOR_LEASE_RENEW_MS: 2500
+      EVENT_RECONCILIATION_INTERVAL_MS: 2000
+
+  backend-b:
+    environment:
+      SIMULATOR_LEASE_TTL_MS: 8000
+      SIMULATOR_LEASE_RENEW_MS: 2500
+      EVENT_RECONCILIATION_INTERVAL_MS: 2000
