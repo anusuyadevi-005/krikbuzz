@@ -2,6 +2,7 @@ import http from 'http';
 import app from './app.js';
 import { env } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
+import { demoSimulator } from './services/matchSimulator.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -28,6 +29,9 @@ async function shutdown(signal, exitCode = 0) {
   forceExitTimer.unref();
 
   try {
+    // Stop the simulator first so no new delivery writes start during shutdown.
+    await demoSimulator.stop();
+
     if (server) {
       await new Promise((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));
@@ -49,7 +53,17 @@ async function shutdown(signal, exitCode = 0) {
 async function startServer() {
   try {
     // Attempt MongoDB connection (skips cleanly if MONGODB_URI is empty).
-    await connectDatabase(env.MONGODB_URI);
+    const dbStatus = await connectDatabase(env.MONGODB_URI);
+
+    if (dbStatus.connected && env.SIMULATOR_ENABLED) {
+      await demoSimulator.start();
+    } else if (!dbStatus.connected) {
+      console.warn(
+        '[Simulator] Skipping demo match simulator startup because MongoDB is not connected.'
+      );
+    } else {
+      console.log('[Simulator] Disabled via SIMULATOR_ENABLED=false.');
+    }
 
     if (!env.JWT_SECRET || env.JWT_SECRET.trim().length < 16) {
       console.warn(

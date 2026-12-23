@@ -6,8 +6,8 @@ import {
 } from 'lucide-react';
 
 /**
- * Shared navigation metadata for planned Krikbuzz Live sections.
- * Clearly labeled as unimplemented in Phase 1.
+ * Shared navigation metadata for Krikbuzz Live sections.
+ * Live Match is active in Phase 3; other modules remain clearly marked as unimplemented.
  */
 export const PLANNED_FEATURES = [
   {
@@ -16,13 +16,14 @@ export const PLANNED_FEATURES = [
     path: '/live-match',
     icon: Activity,
     phase: 'Phase 3',
-    statusLabel: 'Not Implemented',
+    implemented: true,
+    statusLabel: 'Active (HTTP Polling)',
     summary:
-      'Always-live simulated match (ID: demo) with persistent deliveries, WebSocket streaming, ordered reconnection replay, and async AI commentary.',
+      'Always-live simulated T20 match (ID: demo) with persistent MongoDB deliveries, monotonic sequence numbers, full scorecards, and replay API.',
     endpoints: [
       'GET /api/matches',
+      'GET /api/matches/:id',
       'GET /api/matches/:id/balls?since=seq',
-      'WS /ws?matchId=demo&since=seq',
       'POST /api/matches/:id/simulate',
     ],
   },
@@ -31,7 +32,8 @@ export const PLANNED_FEATURES = [
     title: 'Predictions',
     path: '/predictions',
     icon: Target,
-    phase: 'Phase 4',
+    phase: 'Phase 5',
+    implemented: false,
     statusLabel: 'Not Implemented',
     summary:
       'Next-over fan predictions with server-side locking, unique-per-over enforcement, and automatic post-over scoring.',
@@ -42,7 +44,8 @@ export const PLANNED_FEATURES = [
     title: 'Leaderboard',
     path: '/leaderboard',
     icon: Trophy,
-    phase: 'Phase 4',
+    phase: 'Phase 5',
+    implemented: false,
     statusLabel: 'Not Implemented',
     summary:
       'Live ranked fan standings updated automatically as predictions are scored after each completed over.',
@@ -53,7 +56,8 @@ export const PLANNED_FEATURES = [
     title: 'Fan Chat',
     path: '/fan-chat',
     icon: MessageSquare,
-    phase: 'Phase 5',
+    phase: 'Phase 6',
+    implemented: false,
     statusLabel: 'Not Implemented',
     summary:
       'Real-time moderated match chat enforcing a 5 messages / 10s rate limit and AI moderation that rejects abuse with HTTP 422.',

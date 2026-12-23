@@ -6,6 +6,7 @@ import { useBackendHealth } from './hooks/useBackendHealth.js';
 import AdminDashboardPage from './pages/AdminDashboardPage.jsx';
 import FanDashboardPage from './pages/FanDashboardPage.jsx';
 import LandingPage from './pages/LandingPage.jsx';
+import LiveMatchPage from './pages/LiveMatchPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import PlannedFeaturePage from './pages/PlannedFeaturePage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
@@ -60,13 +61,17 @@ export default function App() {
             }
           />
 
-          {PLANNED_FEATURES.map((feature) => (
-            <Route
-              key={feature.id}
-              path={feature.path}
-              element={<PlannedFeaturePage feature={feature} />}
-            />
-          ))}
+          <Route path="/live-match" element={<LiveMatchPage />} />
+
+          {PLANNED_FEATURES.filter((feature) => feature.id !== 'live-match').map(
+            (feature) => (
+              <Route
+                key={feature.id}
+                path={feature.path}
+                element={<PlannedFeaturePage feature={feature} />}
+              />
+            )
+          )}
 
           <Route path="*" element={<NotFoundPage />} />
         </Route>

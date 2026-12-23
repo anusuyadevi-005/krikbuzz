@@ -1,0 +1,128 @@
+import { useState } from 'react';
+import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
+import BallFeed from '../components/match/BallFeed.jsx';
+import MatchHeader from '../components/match/MatchHeader.jsx';
+import ScoreboardCard from '../components/match/ScoreboardCard.jsx';
+import ScorecardTables from '../components/match/ScorecardTables.jsx';
+import { useLiveMatch } from '../hooks/useLiveMatch.js';
+
+export default function LiveMatchPage() {
+  const { snapshot, loading, error, lastUpdated, refresh } = useLiveMatch('demo');
+  const [activeTab, setActiveTab] = useState('feed'); // 'feed' | 'scorecard' | 'innings1'
+
+  if (loading && !snapshot) {
+    return (
+      <div
+        className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-ink-muted"
+        role="status"
+        aria-live="polite"
+      >
+        <Loader2 className="h-7 w-7 animate-spin text-accent" aria-hidden="true" />
+        <p className="text-sm font-medium">Loading demo match snapshot…</p>
+      </div>
+    );
+  }
+
+  if (error && !snapshot) {
+    return (
+      <div className="mx-auto max-w-lg rounded-3xl border border-danger/30 bg-surface p-8 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-danger-soft text-danger ring-1 ring-danger/30">
+          <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+        </div>
+        <h1 className="mt-4 text-xl font-bold text-ink">Match feed unavailable</h1>
+        <p className="mt-2 text-sm text-ink-muted">{error}</p>
+        <p className="mt-2 text-xs text-ink-dim">
+          Make sure MongoDB is configured in <code>backend/.env</code> and the backend
+          server is running so the always-live demo match can start.
+        </p>
+        <button
+          type="button"
+          onClick={refresh}
+          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-canvas transition-colors hover:bg-accent-hover"
+        >
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (!snapshot?.match) {
+    return (
+      <div className="mx-auto max-w-lg rounded-3xl border border-border-subtle bg-surface p-8 text-center text-sm text-ink-muted">
+        No live match data is available yet.
+      </div>
+    );
+  }
+
+  const { match, inningsStats, previousInningsStats, recentBalls } = snapshot;
+
+  return (
+    <div className="animate-fade-up space-y-6">
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-warning/30 bg-warning-soft px-4 py-2.5 text-xs text-warning"
+        >
+          <span>Polling error: {error} (showing last known snapshot)</span>
+          <button
+            type="button"
+            onClick={refresh}
+            className="font-semibold underline hover:no-underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      <MatchHeader match={match} lastUpdated={lastUpdated} onRefresh={refresh} />
+
+      <ScoreboardCard match={match} recentBalls={recentBalls} />
+
+      {/* Mobile & desktop tab controls */}
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Match details">
+        {[
+          { id: 'feed', label: 'Ball-by-Ball' },
+          { id: 'scorecard', label: `Scorecard (Inn ${match.innings})` },
+          ...(previousInningsStats
+            ? [{ id: 'innings1', label: `1st Innings (${previousInningsStats.battingTeam})` }]
+            : []),
+        ].map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id)}
+              className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                isActive
+                  ? 'bg-accent text-canvas'
+                  : 'border border-border-subtle bg-surface text-ink-muted hover:border-border-strong hover:text-ink'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {activeTab === 'feed' && <BallFeed balls={recentBalls} />}
+
+      {activeTab === 'scorecard' && (
+        <ScorecardTables
+          inningsStats={inningsStats}
+          label={`Innings ${match.innings}`}
+        />
+      )}
+
+      {activeTab === 'innings1' && previousInningsStats && (
+        <ScorecardTables
+          inningsStats={previousInningsStats}
+          label="1st Innings Completed"
+        />
+      )}
+    </div>
+  );
+}

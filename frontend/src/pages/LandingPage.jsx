@@ -34,7 +34,7 @@ export default function LandingPage({ health }) {
         <div className="relative max-w-3xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent-soft px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-accent">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Phase 2 · Auth &amp; RBAC Active
+            Phase 3 · Persistent Match Engine Active
           </div>
 
           <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-ink sm:text-5xl">
@@ -46,18 +46,25 @@ export default function LandingPage({ health }) {
           </p>
 
           <p className="mt-5 max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-base">
-            A scalable, mobile-first cricket match centre architected for ball-by-ball
-            WebSocket streaming, next-over fan predictions, live leaderboards, moderated
-            fan chat, and grounded Gemini AI match Q&amp;A. Phase 2 delivers secure JWT
-            authentication, bcrypt password hashing, and server-side role enforcement.
+            A scalable, mobile-first cricket match centre with JWT authentication,
+            RBAC, and an always-live simulated T20 cricket engine backed by MongoDB.
+            Phase 3 uses temporary HTTP polling (~2s); native WebSocket streaming
+            arrives in Phase 4.
           </p>
 
           {/* Primary Auth / Dashboard CTAs */}
           <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Link
+              to="/live-match"
+              className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-canvas transition-colors hover:bg-accent-hover"
+            >
+              <span>Watch Demo Match</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
             {isAuthenticated ? (
               <Link
                 to={isAdmin ? '/admin' : '/dashboard'}
-                className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-canvas transition-colors hover:bg-accent-hover"
+                className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-surface-elevated px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent"
               >
                 <span>Open {isAdmin ? 'Admin' : 'Fan'} Dashboard</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -66,14 +73,14 @@ export default function LandingPage({ health }) {
               <>
                 <Link
                   to="/signup"
-                  className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-canvas transition-colors hover:bg-accent-hover"
+                  className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-surface-elevated px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent"
                 >
                   <UserPlus className="h-4 w-4" aria-hidden="true" />
                   Create Fan Account
                 </Link>
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-surface-elevated px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:text-accent"
+                  className="inline-flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-5 py-2.5 text-sm font-semibold text-ink-muted transition-colors hover:border-accent/60 hover:text-accent"
                 >
                   <LogIn className="h-4 w-4" aria-hidden="true" />
                   Log in
@@ -87,11 +94,11 @@ export default function LandingPage({ health }) {
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               {isAuthenticated
                 ? `Signed in as ${user.name} (${user.role})`
-                : 'Health API, Auth & RBAC Active'}
+                : 'Health, Auth, RBAC & Match Engine Active'}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-danger/25 bg-danger-soft px-3 py-1.5 text-danger">
               <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-              Match Features Coming in Phases 3–5
+              WebSockets, Predictions, Chat &amp; AI Coming Soon
             </span>
           </div>
         </div>
@@ -150,7 +157,11 @@ export default function LandingPage({ health }) {
                   <h3 className="mt-4 text-base font-semibold text-ink">
                     {feature.title}
                   </h3>
-                  <p className="mt-1 inline-block text-[11px] font-semibold uppercase tracking-wider text-danger/90">
+                  <p
+                    className={`mt-1 inline-block text-[11px] font-semibold uppercase tracking-wider ${
+                      feature.implemented ? 'text-accent' : 'text-danger/90'
+                    }`}
+                  >
                     {feature.statusLabel}
                   </p>
                   <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
@@ -159,7 +170,9 @@ export default function LandingPage({ health }) {
                 </div>
 
                 <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
-                  <span>View planned contract</span>
+                  <span>
+                    {feature.implemented ? 'Open live match' : 'View planned contract'}
+                  </span>
                   <ArrowRight
                     className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                     aria-hidden="true"

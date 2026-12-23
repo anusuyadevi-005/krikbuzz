@@ -12,6 +12,18 @@ const rawPort = Number.parseInt(process.env.PORT ?? '5000', 10);
 const port = Number.isInteger(rawPort) && rawPort > 0 ? rawPort : 5000;
 const nodeEnv = process.env.NODE_ENV || 'development';
 
+const rawSimInterval = Number.parseInt(process.env.SIMULATION_INTERVAL_MS ?? '2500', 10);
+const simulationIntervalMs =
+  Number.isInteger(rawSimInterval) && rawSimInterval >= 50 ? rawSimInterval : 2500;
+
+const isTest = nodeEnv === 'test';
+const rawSimulatorEnabled = process.env.SIMULATOR_ENABLED;
+const simulatorEnabled = isTest
+  ? false
+  : rawSimulatorEnabled === undefined
+    ? true
+    : rawSimulatorEnabled.toLowerCase() !== 'false';
+
 /**
  * Parses a comma-separated list of allowed CORS origins from CLIENT_URL.
  * @param {string} rawOrigins
@@ -37,8 +49,11 @@ export const env = Object.freeze({
   ADMIN_NAME: process.env.ADMIN_NAME || '',
   ADMIN_EMAIL: process.env.ADMIN_EMAIL || '',
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || '',
+  DEMO_MATCH_ID: (process.env.DEMO_MATCH_ID || 'demo').trim() || 'demo',
+  SIMULATOR_ENABLED: simulatorEnabled,
+  SIMULATION_INTERVAL_MS: simulationIntervalMs,
   isProduction: nodeEnv === 'production',
-  isTest: nodeEnv === 'test',
+  isTest,
 });
 
 /**

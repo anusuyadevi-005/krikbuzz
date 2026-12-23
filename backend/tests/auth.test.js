@@ -5,7 +5,11 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
+import Ball from '../src/models/Ball.js';
+import InningsStats from '../src/models/InningsStats.js';
+import Match from '../src/models/Match.js';
 import User from '../src/models/User.js';
+import { demoSimulator } from '../src/services/matchSimulator.js';
 
 let mongoServer;
 let app;
@@ -34,7 +38,12 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await User.deleteMany({});
+  await Promise.all([
+    User.deleteMany({}),
+    Match.deleteMany({}),
+    Ball.deleteMany({}),
+    InningsStats.deleteMany({}),
+  ]);
   // Fresh app instance per test isolates in-memory rate-limit counters.
   app = createApp();
 });
@@ -262,7 +271,8 @@ describe('Phase 2 — Authentication & Role-Based Authorization', () => {
       expect(response.body.error).toBe('Forbidden');
     });
 
-    it('allows authenticated admin past RBAC boundary and returns honest HTTP 501 stub', async () => {
+    it('allows authenticated admin past RBAC boundary and persists a simulated delivery', async () => {
+      await demoSimulator.ensureInitialized();
       await createUserDirectly({
         name: 'Match Admin',
         email: 'admin@example.com',
@@ -282,8 +292,9 @@ describe('Phase 2 — Authentication & Role-Based Authorization', () => {
         .post('/api/matches/demo/simulate')
         .set('Authorization', `Bearer ${loginRes.body.token}`);
 
-      expect(response.status).toBe(501);
-      expect(response.body.message).toMatch(/Phase 3/i);
+      expect(response.status).toBe(201);
+      expect(response.body.ball.seq).toBe(1);
+      expect(response.body.match.lastSeq).toBe(1);
     });
   });
 

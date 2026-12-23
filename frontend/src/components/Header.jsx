@@ -55,7 +55,7 @@ export default function Header({ health }) {
               Krikbuzz <span className="text-accent">Live</span>
             </span>
             <span className="mt-0.5 text-[10px] font-medium uppercase tracking-widest text-ink-dim">
-              Phase 2 · Auth
+              Phase 3 · Engine
             </span>
           </span>
         </Link>
@@ -65,8 +65,14 @@ export default function Header({ health }) {
           {PLANNED_FEATURES.map((item) => (
             <NavLink key={item.id} to={item.path} className={navLinkClass}>
               <span>{item.title}</span>
-              <span className="rounded bg-surface-elevated px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-ink-dim">
-                Soon
+              <span
+                className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${
+                  item.implemented
+                    ? 'bg-accent-soft text-accent'
+                    : 'bg-surface-elevated text-ink-dim'
+                }`}
+              >
+                {item.implemented ? 'Live' : 'Soon'}
               </span>
             </NavLink>
           ))}
