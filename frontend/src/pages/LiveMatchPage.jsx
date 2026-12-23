@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, Loader2, RefreshCw, WifiOff } from 'lucide-react';
 import BallFeed from '../components/match/BallFeed.jsx';
 import MatchHeader from '../components/match/MatchHeader.jsx';
+import PredictionPanel from '../components/match/PredictionPanel.jsx';
 import ScoreboardCard from '../components/match/ScoreboardCard.jsx';
 import ScorecardTables from '../components/match/ScorecardTables.jsx';
 import { useMatchWebSocket } from '../hooks/useMatchWebSocket.js';
@@ -15,6 +16,8 @@ export default function LiveMatchPage() {
     lastUpdated,
     lastBallSeq,
     historyLoading,
+    predictionWindowEvent,
+    lastOverResult,
     loadFullHistory,
     refresh,
   } = useMatchWebSocket('demo');
@@ -102,6 +105,12 @@ export default function LiveMatchPage() {
       />
 
       <ScoreboardCard match={match} recentBalls={recentBalls} />
+
+      <PredictionPanel
+        matchId="demo"
+        predictionWindowEvent={predictionWindowEvent}
+        lastOverResult={lastOverResult}
+      />
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Match details">
         {[

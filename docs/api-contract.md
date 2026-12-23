@@ -205,9 +205,76 @@ Protected (**Admin only**: `Authorization: Bearer <admin-token>`).
 
 ---
 
+## Phase 5 — Predictions & Live Leaderboard
+
+### `GET /api/matches/:id/prediction-window`
+Public. Returns the server-authoritative open prediction window (`1`-based over numbering `1..20`).
+```json
+{
+  "matchId": "demo",
+  "matchCycle": 1,
+  "innings": 1,
+  "over": 6,
+  "status": "open",
+  "buckets": ["0-5", "6-10", "11+"]
+}
+```
+
+### `POST /api/matches/:id/predictions`
+Protected (`Authorization: Bearer <token>`). Optional header `x-match-cycle: <int>` guards against stale tabs.
+
+**Request:**
+```json
+{
+  "innings": 1,
+  "over": 6,
+  "bucket": "6-10"
+}
+```
+**Responses:**
+- `201 Created`: `{ "prediction": { "id": "...", "matchId": "demo", "matchCycle": 1, "innings": 1, "over": 6, "bucket": "6-10", "status": "pending", "points": null } }`
+- `400 Bad Request`: invalid bucket, innings, over, or header
+- `401 Unauthorized`: missing/invalid token
+- `404 Not Found`: unknown match
+- `409 Conflict`: duplicate prediction, locked/completed/future over, completed cycle, or stale `x-match-cycle`
+
+### `GET /api/matches/:id/predictions/me`
+Protected (`Authorization: Bearer <token>`). Returns authenticated fan's history and summary. Optional query filters: `matchCycle`, `innings`, `status`.
+
+### `GET /api/matches/:id/leaderboard`
+Public. Optional query params: `scope=cycle|all`, `matchCycle=<int>`, `page=1`, `limit=50`.
+```json
+{
+  "matchId": "demo",
+  "matchCycle": 1,
+  "scope": "cycle",
+  "leaderboard": [
+    {
+      "rank": 1,
+      "userId": "<user-id>",
+      "name": "Cricket Fan",
+      "points": 43,
+      "totalPredictions": 6,
+      "correctPredictions": 4,
+      "adjacentPredictions": 1,
+      "accuracy": 66.67
+    }
+  ],
+  "pagination": { "page": 1, "limit": 50, "total": 1 }
+}
+```
+
+### `GET /api/admin/prediction-stats`
+Protected (**Admin only**). Returns real counts (`totalPredictions`, `pendingPredictions`, `lockedPredictions`, `scoredPredictions`, `cancelledPredictions`, `totalPointsAwarded`, `mostPopularBucket`, `unsettledOvers`, `settlementFailures`).
+
+### Additional WebSocket Event Types (Phase 5 — no ball `seq` assigned)
+- `{ "type": "prediction_window", "matchId": "demo", "matchCycle": 1, "innings": 1, "over": 6, "status": "locked" }`
+- `{ "type": "over_result", "matchId": "demo", "matchCycle": 1, "innings": 1, "over": 6, "actualRuns": 8, "actualBucket": "6-10" }`
+- `{ "type": "leaderboard_update", "matchId": "demo", "matchCycle": 1 }`
+
+---
+
 ## Reserved Future Endpoints
 
-- `POST /api/matches/:id/predictions` (Phase 5)
-- `GET /api/matches/:id/leaderboard` (Phase 5)
 - `POST /api/matches/:id/chat` (Phase 6)
 - `POST /api/matches/:id/ask` (Phase 6)

@@ -74,6 +74,33 @@ export const adminSeedSchema = z.object({
 });
 
 /**
+ * Strict next-over prediction schema.
+ * Rejects invalid buckets, innings, or overs; unknown fields such as
+ * userId, points, status, or actualRuns are stripped automatically.
+ */
+export const predictionSchema = z.object({
+  innings: z
+    .number({
+      error: (issue) =>
+        issue.input === undefined ? 'Innings is required' : 'Innings must be a number',
+    })
+    .int('Innings must be an integer')
+    .min(1, 'Innings must be 1 or 2')
+    .max(2, 'Innings must be 1 or 2'),
+  over: z
+    .number({
+      error: (issue) =>
+        issue.input === undefined ? 'Over is required' : 'Over must be a number',
+    })
+    .int('Over must be an integer')
+    .min(1, 'Over must be between 1 and 20')
+    .max(20, 'Over must be between 1 and 20'),
+  bucket: z.enum(['0-5', '6-10', '11+'], {
+    error: 'Bucket must be one of "0-5", "6-10", or "11+"',
+  }),
+});
+
+/**
  * Formats Zod validation issues into a safe array for HTTP 400 responses.
  * @param {import('zod').ZodError} zodError
  */

@@ -61,6 +61,9 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
   const [lastUpdated, setLastUpdated] = useState(null);
   const [lastBallSeq, setLastBallSeq] = useState(null);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [predictionWindowEvent, setPredictionWindowEvent] = useState(null);
+  const [lastOverResult, setLastOverResult] = useState(null);
+  const [leaderboardVersion, setLeaderboardVersion] = useState(0);
 
   const wsRef = useRef(null);
   const reconnectTimerRef = useRef(null);
@@ -350,6 +353,21 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
 
         if (msg.type === 'match_event') {
           refreshAuthoritativeSnapshot({ silent: true });
+          return;
+        }
+
+        if (msg.type === 'prediction_window') {
+          setPredictionWindowEvent(msg);
+          return;
+        }
+
+        if (msg.type === 'over_result') {
+          setLastOverResult(msg);
+          return;
+        }
+
+        if (msg.type === 'leaderboard_update') {
+          setLeaderboardVersion((v) => v + 1);
         }
       };
 
@@ -443,6 +461,9 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
     lastUpdated,
     lastBallSeq,
     historyLoading,
+    predictionWindowEvent,
+    lastOverResult,
+    leaderboardVersion,
     loadFullHistory,
     refresh: () => refreshAuthoritativeSnapshot({ silent: true }),
   };

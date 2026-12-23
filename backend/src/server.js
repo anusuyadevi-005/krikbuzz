@@ -3,12 +3,17 @@ import app from './app.js';
 import { env } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { demoSimulator } from './services/matchSimulator.js';
+import {
+  attachPredictionEventListeners,
+  recoverUnsettledOvers,
+} from './services/predictionService.js';
 import { matchWsHub } from './websocket/wsServer.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 let server;
 let isShuttingDown = false;
+let detachPredictionListeners = null;
 
 /**
  * Gracefully stops the HTTP server and closes database connections.
@@ -32,6 +37,11 @@ async function shutdown(signal, exitCode = 0) {
   try {
     // Stop simulator first so no new deliveries begin during shutdown.
     await demoSimulator.stop();
+
+    if (detachPredictionListeners) {
+      detachPredictionListeners();
+      detachPredictionListeners = null;
+    }
 
     // Close WebSocket hub (clears heartbeat timer and closes active client sockets).
     await matchWsHub.close();
@@ -58,6 +68,19 @@ async function startServer() {
   try {
     // Attempt MongoDB connection (skips cleanly if MONGODB_URI is empty).
     const dbStatus = await connectDatabase(env.MONGODB_URI);
+
+    // Attach non-blocking prediction locking & settlement listeners.
+    detachPredictionListeners = attachPredictionEventListeners();
+
+    if (dbStatus.connected) {
+      // Recover any unsettled completed overs before starting new simulation ticks.
+      const recovery = await recoverUnsettledOvers(env.DEMO_MATCH_ID);
+      if (recovery.recoveredCount > 0) {
+        console.log(
+          `[Predictions] Recovered ${recovery.recoveredCount} unsettled completed over(s).`
+        );
+      }
+    }
 
     if (dbStatus.connected && env.SIMULATOR_ENABLED) {
       await demoSimulator.start();

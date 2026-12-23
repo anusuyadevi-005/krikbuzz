@@ -82,6 +82,14 @@ export class MatchSimulator {
   }
 
   /**
+   * Public lock wrapper so prediction submissions execute strictly serialized
+   * with automatic and admin-triggered deliveries (zero over-start locking race).
+   */
+  runWithLock(task) {
+    return this._runSerialized(task);
+  }
+
+  /**
    * Ensures the match exists in MongoDB and reconciles `lastSeq` against the highest
    * persisted Ball document (protects sequence continuity across abrupt crashes/restarts).
    */

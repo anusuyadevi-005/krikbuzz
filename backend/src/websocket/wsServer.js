@@ -177,6 +177,16 @@ export class MatchWebSocketHub {
       );
     }
 
+    // Phase 5 prediction & leaderboard events (no ball `seq` assigned — never disrupts replay).
+    for (const predEvent of ['prediction:window', 'over:result', 'leaderboard:update']) {
+      this.unsubscribers.push(
+        this.broadcaster.subscribe(predEvent, (payload) => {
+          if (!payload?.matchId) return;
+          this.registry.broadcastMatchEvent(payload.matchId, JSON.stringify(payload));
+        })
+      );
+    }
+
     // Periodic native ping/pong heartbeat monitoring.
     this.heartbeatTimer = setInterval(() => {
       this._runHeartbeat();

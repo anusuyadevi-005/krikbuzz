@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useMatchWebSocket } from '../hooks/useMatchWebSocket.js';
 import { fetchRealtimeStats } from '../services/adminService.js';
 import { simulateNextBall } from '../services/matchService.js';
+import { fetchAdminPredictionStats } from '../services/predictionService.js';
 
 export default function AdminDashboardPage() {
   const { user, logout } = useAuth();
@@ -30,13 +31,18 @@ export default function AdminDashboardPage() {
   });
 
   const [realtimeStats, setRealtimeStats] = useState(null);
+  const [predictionStats, setPredictionStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(false);
 
   const loadRealtimeStats = useCallback(async () => {
     setStatsLoading(true);
     try {
-      const { data } = await fetchRealtimeStats();
-      setRealtimeStats(data);
+      const [{ data: rt }, { data: ps }] = await Promise.all([
+        fetchRealtimeStats(),
+        fetchAdminPredictionStats(),
+      ]);
+      setRealtimeStats(rt);
+      setPredictionStats(ps);
     } catch {
       // Keep last known metrics visible
     } finally {
@@ -238,6 +244,38 @@ export default function AdminDashboardPage() {
               {connectionState}
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* Prediction & Settlement Metrics */}
+      <section className="rounded-3xl border border-border-subtle bg-surface p-6 sm:p-8">
+        <h2 className="text-lg font-bold text-ink">Prediction &amp; Settlement Metrics</h2>
+        <p className="mt-1 text-xs text-ink-dim">
+          Live operational counts from <code className="font-mono text-accent">GET /api/admin/prediction-stats</code>{' '}
+          (no PII or manual point edits).
+        </p>
+
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {[
+            { label: 'Total Predictions', value: predictionStats?.totalPredictions ?? '—' },
+            { label: 'Pending', value: predictionStats?.pendingPredictions ?? '—' },
+            { label: 'Locked', value: predictionStats?.lockedPredictions ?? '—' },
+            { label: 'Scored', value: predictionStats?.scoredPredictions ?? '—' },
+            { label: 'Cancelled', value: predictionStats?.cancelledPredictions ?? '—' },
+            { label: 'Points Awarded', value: predictionStats?.totalPointsAwarded ?? '—' },
+            { label: 'Popular Bucket', value: predictionStats?.mostPopularBucket ?? '—' },
+            { label: 'Unsettled Overs', value: predictionStats?.unsettledOvers ?? '—' },
+            { label: 'Settlement Failures', value: predictionStats?.settlementFailures ?? '—' },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-2xl border border-border-subtle bg-canvas p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
+                {stat.label}
+              </p>
+              <p className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">
+                {stat.value}
+              </p>
+            </div>
+          ))}
         </div>
       </section>
 

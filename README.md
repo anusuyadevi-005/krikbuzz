@@ -1,6 +1,6 @@
 # Krikbuzz Live — Real-Time AI-Powered Cricket Match Centre
 
-> **Status:** Phase 4 Complete (Native WebSocket Broadcasting & Race-Safe Reconnection Replay) — Live match updates stream over native `ws` (`/ws?matchId=demo&since=seq`) with zero continuous HTTP polling. Predictions, leaderboard, fan chat, Gemini AI, and Redis scaling arrive in Phases 5–6+.
+> **Status:** Phase 5 Complete (Next-Over Predictions & Live Leaderboard) — Real-time WebSockets, race-safe prediction locking, idempotent auto-settlement (10/3/0), prediction history, and live leaderboard are active. Fan chat, AI moderation, Gemini commentary, Ask the Match, and Redis scaling arrive in Phase 6+.
 
 Krikbuzz Live is a scalable, mobile-first cricket match centre being built in disciplined phases for automated API evaluation, a 50-client native WebSocket load test, live deployment, and a 20-minute technical walkthrough.
 
@@ -16,7 +16,7 @@ Krikbuzz Live is a scalable, mobile-first cricket match centre being built in di
 | Database | MongoDB + Mongoose (`users`, `matches`, `balls`, `innings_stats`) | Active (Phase 3) |
 | Match Engine | Pure JS scoring engine + serialized `MatchSimulator` + safe `eventBus` | Active (Phase 3) |
 | Real-time | Native WebSocket (`ws`) — **not Socket.IO** | **Active (Phase 4)** |
-| Predictions / Leaderboard | Next-over predictions & live standings | Planned (Phase 5) |
+| Predictions / Leaderboard | Next-over predictions (0-5 / 6-10 / 11+), auto-settlement & live standings | **Active (Phase 5)** |
 | Chat & AI | Moderated fan chat + Gemini API commentary & grounded Q&A | Planned (Phase 6) |
 | Testing | Vitest + Supertest + `mongodb-memory-server` | Active |
 
@@ -99,6 +99,11 @@ Full request/response examples and error codes live in [docs/api-contract.md](do
 - `POST /api/matches/:id/simulate` → Admin only (`401` / `403` / `404` / `201`)
 - `WS /ws?matchId=demo&since=seq` → Public native WebSocket with race-safe replay
 - `GET /api/admin/realtime-stats` → Admin only (`401` / `403` / `200`)
+- `GET /api/matches/:id/prediction-window` → Public authoritative window
+- `POST /api/matches/:id/predictions` → Auth (`201` / `400` / `401` / `404` / `409`)
+- `GET /api/matches/:id/predictions/me` → Auth history + summary
+- `GET /api/matches/:id/leaderboard` → Public ranked standings (`scope=cycle|all`)
+- `GET /api/admin/prediction-stats` → Admin only (`401` / `403` / `200`)
 
 ---
 
@@ -111,3 +116,4 @@ Full request/response examples and error codes live in [docs/api-contract.md](do
 - [Phase 2 Walkthrough — Authentication & RBAC](docs/phase-2.md)
 - [Phase 3 Walkthrough — Cricket Engine & Ball Simulator](docs/phase-3.md)
 - [Phase 4 Walkthrough — Native WebSocket & Replay](docs/phase-4.md)
+- [Phase 5 Walkthrough — Predictions & Leaderboard](docs/phase-5.md)

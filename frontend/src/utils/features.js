@@ -7,7 +7,7 @@ import {
 
 /**
  * Shared navigation metadata for Krikbuzz Live sections.
- * Live Match is active in Phase 3; other modules remain clearly marked as unimplemented.
+ * Live Match, Predictions, and Leaderboard are active in Phase 5.
  */
 export const PLANNED_FEATURES = [
   {
@@ -15,11 +15,11 @@ export const PLANNED_FEATURES = [
     title: 'Live Match',
     path: '/live-match',
     icon: Activity,
-    phase: 'Phase 3',
+    phase: 'Phase 4',
     implemented: true,
     statusLabel: 'Live (Native WebSocket)',
     summary:
-      'Always-live simulated T20 match (ID: demo) streamed over native WebSocket (/ws) with race-safe replay, deduplication, and full scorecards.',
+      'Always-live simulated T20 match (ID: demo) streamed over native WebSocket (/ws) with race-safe replay, next-over prediction panel, and full scorecards.',
     endpoints: [
       'GET /api/matches',
       'GET /api/matches/:id',
@@ -34,11 +34,15 @@ export const PLANNED_FEATURES = [
     path: '/predictions',
     icon: Target,
     phase: 'Phase 5',
-    implemented: false,
-    statusLabel: 'Not Implemented',
+    implemented: true,
+    statusLabel: 'Active (Auto-Settled)',
     summary:
-      'Next-over fan predictions with server-side locking, unique-per-over enforcement, and automatic post-over scoring.',
-    endpoints: ['POST /api/matches/:id/predictions'],
+      'Next-over fan predictions (0-5, 6-10, 11+) with server-side locking, unique-per-over enforcement, automatic scoring (10/3/0), and personal history.',
+    endpoints: [
+      'GET /api/matches/:id/prediction-window',
+      'POST /api/matches/:id/predictions',
+      'GET /api/matches/:id/predictions/me',
+    ],
   },
   {
     id: 'leaderboard',
@@ -46,10 +50,10 @@ export const PLANNED_FEATURES = [
     path: '/leaderboard',
     icon: Trophy,
     phase: 'Phase 5',
-    implemented: false,
-    statusLabel: 'Not Implemented',
+    implemented: true,
+    statusLabel: 'Live (WebSocket Sync)',
     summary:
-      'Live ranked fan standings updated automatically as predictions are scored after each completed over.',
+      'Live ranked fan standings updated automatically after each over settles, with cycle and all-time views and deterministic tie-breaking.',
     endpoints: ['GET /api/matches/:id/leaderboard'],
   },
   {

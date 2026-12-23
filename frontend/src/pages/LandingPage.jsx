@@ -34,7 +34,7 @@ export default function LandingPage({ health }) {
         <div className="relative max-w-3xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent-soft px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-accent">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Phase 4 · Native WebSocket &amp; Replay Active
+            Phase 5 · Predictions &amp; Leaderboard Active
           </div>
 
           <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-ink sm:text-5xl">
@@ -46,10 +46,10 @@ export default function LandingPage({ health }) {
           </p>
 
           <p className="mt-5 max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-base">
-            A scalable, mobile-first cricket match centre powered by native WebSockets
+            A scalable, mobile-first cricket match centre with native WebSockets
             (<code className="font-mono text-accent">/ws</code>), strict monotonic sequence
-            replay, automatic reconnection, JWT authentication, and an always-live simulated
-            T20 match engine persisted in MongoDB.
+            replay, race-safe next-over fan predictions, automatic idempotent scoring, and
+            a live competitive leaderboard.
           </p>
 
           {/* Primary Auth / Dashboard CTAs */}
