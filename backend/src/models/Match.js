@@ -189,6 +189,13 @@ const matchSchema = new mongoose.Schema(
       min: 0,
       required: true,
     },
+    // Monotonic fencing token enforced on writes to reject stale simulator leaders.
+    leaderFenceToken: {
+      type: Number,
+      default: 0,
+      min: 0,
+      required: true,
+    },
     startedAt: {
       type: Date,
       default: Date.now,

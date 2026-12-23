@@ -2,11 +2,17 @@ import http from 'http';
 import app from './app.js';
 import { env } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
+import { redisManager } from './config/redis.js';
+import OutboxEvent from './models/OutboxEvent.js';
 import { demoSimulator } from './services/matchSimulator.js';
 import {
   attachPredictionEventListeners,
   recoverUnsettledOvers,
 } from './services/predictionService.js';
+import { attachPushNotificationListener } from './services/pushService.js';
+import { DistributedLock } from './services/redis/distributedLock.js';
+import { presenceService } from './services/redis/presenceService.js';
+import { redisPubSubService } from './services/redis/pubSubService.js';
 import { matchWsHub } from './websocket/wsServer.js';
 import { commentaryWorker } from './workers/commentaryWorker.js';
 
@@ -15,6 +21,28 @@ const SHUTDOWN_TIMEOUT_MS = 10_000;
 let server;
 let isShuttingDown = false;
 let detachPredictionListeners = null;
+let detachPushListener = null;
+let leaderLock = null;
+let reconcileTimer = null;
+
+async function reconcileOutbox() {
+  if (!redisManager.isReady()) return;
+  try {
+    const pending = await OutboxEvent.find({ published: false })
+      .sort({ createdAt: 1 })
+      .limit(50)
+      .lean();
+    for (const evt of pending) {
+      redisPubSubService.publish(evt.eventName, evt.payload);
+      await OutboxEvent.updateOne(
+        { _id: evt._id },
+        { $set: { published: true, publishedAt: new Date() } }
+      );
+    }
+  } catch {
+    // Retry on next tick
+  }
+}
 
 /**
  * Gracefully stops the HTTP server and closes database connections.
@@ -36,13 +64,30 @@ async function shutdown(signal, exitCode = 0) {
   forceExitTimer.unref();
 
   try {
-    // Stop simulator and background AI worker cleanly before closing HTTP/WS/DB.
+    if (reconcileTimer) {
+      clearInterval(reconcileTimer);
+      reconcileTimer = null;
+    }
+
+    // Stop simulator and background AI worker cleanly before releasing locks/closing sockets.
     await demoSimulator.stop();
     await commentaryWorker.stop();
+
+    if (leaderLock) {
+      await leaderLock.release();
+      leaderLock = null;
+    }
+
+    await presenceService.stop();
+    await redisPubSubService.stop();
 
     if (detachPredictionListeners) {
       detachPredictionListeners();
       detachPredictionListeners = null;
+    }
+    if (detachPushListener) {
+      detachPushListener();
+      detachPushListener = null;
     }
 
     // Close WebSocket hub (clears heartbeat timer and closes active client sockets).
@@ -55,6 +100,7 @@ async function shutdown(signal, exitCode = 0) {
       console.log('[Server] HTTP server closed.');
     }
 
+    await redisManager.disconnect();
     await disconnectDatabase();
     clearTimeout(forceExitTimer);
     console.log('[Server] Shutdown complete.');
@@ -71,8 +117,25 @@ async function startServer() {
     // Attempt MongoDB connection (skips cleanly if MONGODB_URI is empty).
     const dbStatus = await connectDatabase(env.MONGODB_URI);
 
+    // Connect Redis (optional unless REDIS_ENABLED=true).
+    const redisStatus = await redisManager.connect();
+    if (redisStatus.connected) {
+      await redisPubSubService.start();
+      demoSimulator.publisher = redisPubSubService;
+      leaderLock = new DistributedLock({ matchId: env.DEMO_MATCH_ID });
+      demoSimulator.leaderLock = leaderLock;
+      await leaderLock.tryAcquire();
+      leaderLock.startRenewal();
+
+      reconcileTimer = setInterval(reconcileOutbox, env.EVENT_RECONCILIATION_INTERVAL_MS);
+      if (typeof reconcileTimer.unref === 'function') {
+        reconcileTimer.unref();
+      }
+    }
+
     // Attach non-blocking prediction locking & settlement listeners.
     detachPredictionListeners = attachPredictionEventListeners();
+    detachPushListener = attachPushNotificationListener();
 
     if (dbStatus.connected) {
       // Recover any unsettled completed overs before starting new simulation ticks.
@@ -97,6 +160,12 @@ async function startServer() {
     if (dbStatus.connected) {
       commentaryWorker.start();
     }
+
+    presenceService.start(() => ({
+      localConnections: matchWsHub.getMetrics().activeConnections,
+      connectionsPerMatch: matchWsHub.getMetrics().connectionsPerMatch,
+      isLeader: demoSimulator.isLeaderActive(),
+    }));
 
     if (!env.JWT_SECRET || env.JWT_SECRET.trim().length < 16) {
       console.warn(

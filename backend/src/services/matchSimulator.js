@@ -8,6 +8,7 @@ import {
 import Ball from '../models/Ball.js';
 import InningsStats from '../models/InningsStats.js';
 import Match from '../models/Match.js';
+import OutboxEvent from '../models/OutboxEvent.js';
 import { eventBus as defaultEventBus } from './eventBus.js';
 import { formatBall, formatScoreboard } from './matchSerializer.js';
 
@@ -45,6 +46,8 @@ export class MatchSimulator {
     outcomeProvider = null,
     eventBus = defaultEventBus,
     autoLog = !env.isTest,
+    leaderLock = null,
+    publisher = null,
   } = {}) {
     this.matchId = matchId;
     this.intervalMs = intervalMs;
@@ -52,6 +55,8 @@ export class MatchSimulator {
     this.outcomeProvider = outcomeProvider;
     this.eventBus = eventBus;
     this.autoLog = autoLog;
+    this.leaderLock = leaderLock;
+    this.publisher = publisher;
 
     this._timer = null;
     this._running = false;
@@ -61,6 +66,18 @@ export class MatchSimulator {
     this._ticksCompleted = 0;
   }
 
+  _emit(eventName, payload) {
+    if (this.publisher) {
+      this.publisher.publish(eventName, payload);
+    } else {
+      this.eventBus.safeEmit(eventName, payload);
+    }
+  }
+
+  isLeaderActive() {
+    return this.leaderLock ? Boolean(this.leaderLock.isLeader) : true;
+  }
+
   getStatus() {
     return {
       matchId: this.matchId,
@@ -68,6 +85,9 @@ export class MatchSimulator {
       intervalMs: this.intervalMs,
       lastTickAt: this._lastTickAt,
       ticksCompleted: this._ticksCompleted,
+      isLeader: this.isLeaderActive(),
+      fenceToken: this.leaderLock?.fenceToken ?? 0,
+      leadershipChanges: this.leaderLock?.leadershipChanges ?? 0,
     };
   }
 
@@ -200,9 +220,18 @@ export class MatchSimulator {
       if (this._stopRequested) return;
 
       try {
-        await this.stepOnce();
+        // When distributed leader lock is configured, ONLY the valid leader steps automatically.
+        if (this.leaderLock) {
+          const { acquired } = await this.leaderLock.tryAcquire();
+          if (!acquired) {
+            return;
+          }
+        }
+        await this.stepOnce({ fenceToken: this.leaderLock?.fenceToken ?? null });
       } catch (error) {
-        console.error(`[Simulator] Tick error for "${this.matchId}":`, error?.message || error);
+        if (error?.code !== 'STALE_LEADER') {
+          console.error(`[Simulator] Tick error for "${this.matchId}":`, error?.message || error);
+        }
       } finally {
         if (!this._stopRequested && this._running) {
           this._scheduleNextTick();
@@ -247,10 +276,20 @@ export class MatchSimulator {
     });
   }
 
-  async _executeSingleStep({ outcome: explicitOutcome } = {}) {
+  async _executeSingleStep({
+    outcome: explicitOutcome,
+    fenceToken = this.leaderLock?.fenceToken ?? null,
+  } = {}) {
     let matchDoc = await Match.findOne({ matchId: this.matchId }).lean();
     if (!matchDoc) {
       matchDoc = (await this._ensureInitializedLocked()).toObject();
+    }
+
+    // Stale-leader fencing check: refuse writes if a higher fence token already committed.
+    if (fenceToken !== null && (matchDoc.leaderFenceToken ?? 0) > fenceToken) {
+      const err = new Error('Stale simulator leader blocked by fencing token');
+      err.code = 'STALE_LEADER';
+      throw err;
     }
 
     // Reconcile lastSeq safely in case another process/test inserted a ball directly.
@@ -317,6 +356,13 @@ export class MatchSimulator {
     const previousMatchState = matchDoc;
     const previousStatsSnapshot = isCycleTransition ? null : workingStats;
 
+    if (fenceToken !== null) {
+      transition.nextMatchState.leaderFenceToken = Math.max(
+        previousMatchState.leaderFenceToken ?? 0,
+        fenceToken
+      );
+    }
+
     // Persist atomically before emitting ANY events.
     if (supportsTransactions(mongoose.connection)) {
       const session = await mongoose.startSession();
@@ -348,7 +394,12 @@ export class MatchSimulator {
 
           await Match.findOneAndUpdate(
             { matchId: this.matchId },
-            { $set: transition.nextMatchState },
+            {
+              $set:
+                fenceToken !== null
+                  ? { ...transition.nextMatchState, leaderFenceToken: fenceToken }
+                  : transition.nextMatchState,
+            },
             { upsert: true, session }
           );
         });
@@ -389,7 +440,12 @@ export class MatchSimulator {
 
         const updatedMatch = await Match.findOneAndUpdate(
           { matchId: this.matchId, lastSeq: previousMatchState.lastSeq },
-          { $set: transition.nextMatchState },
+          {
+            $set:
+              fenceToken !== null
+                ? { ...transition.nextMatchState, leaderFenceToken: fenceToken }
+                : transition.nextMatchState,
+          },
           { new: true }
         );
 
@@ -433,13 +489,7 @@ export class MatchSimulator {
 
     const committedBall = formatBall(transition.ball);
     const committedScoreboard = formatScoreboard(transition.nextMatchState);
-
-    // Emit events strictly AFTER persistence succeeds.
-    if (cycleStartedEvent) {
-      this.eventBus.safeEmit('cycle:started', cycleStartedEvent);
-    }
-
-    this.eventBus.safeEmit('ball:created', {
+    const ballEventPayload = {
       type: 'ball',
       matchId: this.matchId,
       matchCycle: committedBall.matchCycle,
@@ -451,10 +501,27 @@ export class MatchSimulator {
       status: transition.nextMatchState.status,
       target: transition.nextMatchState.target,
       result: transition.nextMatchState.result,
-    });
+    };
+
+    // Record durable outbox entry for Redis-disconnection reconciliation (best-effort; Ball is authoritative).
+    await OutboxEvent.create({
+      matchId: this.matchId,
+      eventName: 'ball:created',
+      seq: committedBall.seq,
+      payload: ballEventPayload,
+      published: !this.publisher,
+      publishedAt: !this.publisher ? new Date() : null,
+    }).catch(() => {});
+
+    // Emit events strictly AFTER persistence succeeds.
+    if (cycleStartedEvent) {
+      this._emit('cycle:started', cycleStartedEvent);
+    }
+
+    this._emit('ball:created', ballEventPayload);
 
     if (transition.events.overCompleted) {
-      this.eventBus.safeEmit('over:completed', {
+      this._emit('over:completed', {
         matchId: this.matchId,
         matchCycle: committedBall.matchCycle,
         innings: committedBall.innings,
@@ -465,7 +532,7 @@ export class MatchSimulator {
     }
 
     if (transition.events.inningsCompleted) {
-      this.eventBus.safeEmit('innings:completed', {
+      this._emit('innings:completed', {
         matchId: this.matchId,
         matchCycle: committedBall.matchCycle,
         innings: committedBall.innings,
@@ -476,7 +543,7 @@ export class MatchSimulator {
     }
 
     if (transition.events.matchCompleted) {
-      this.eventBus.safeEmit('match:completed', {
+      this._emit('match:completed', {
         matchId: this.matchId,
         matchCycle: committedBall.matchCycle,
         seq: committedBall.seq,

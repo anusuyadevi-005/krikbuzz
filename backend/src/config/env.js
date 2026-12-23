@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -14,12 +15,13 @@ function parsePositiveInt(raw, fallback, min = 1) {
 }
 
 function parseBool(raw, fallback = true) {
-  if (raw === undefined) return fallback;
+  if (raw === undefined || raw === '') return fallback;
   return raw.toLowerCase() !== 'false';
 }
 
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isTest = nodeEnv === 'test';
+const rawPort = parsePositiveInt(process.env.PORT, 5000, 1);
 
 function parseOrigins(rawOrigins) {
   return rawOrigins
@@ -29,8 +31,11 @@ function parseOrigins(rawOrigins) {
 }
 
 export const env = Object.freeze({
-  PORT: parsePositiveInt(process.env.PORT, 5000, 1),
+  PORT: rawPort,
   NODE_ENV: nodeEnv,
+  INSTANCE_ID:
+    (process.env.INSTANCE_ID || '').trim() ||
+    `kb-${rawPort}-${crypto.randomBytes(3).toString('hex')}`,
   MONGODB_URI: process.env.MONGODB_URI || '',
   JWT_SECRET: process.env.JWT_SECRET || '',
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '1d',
@@ -49,7 +54,22 @@ export const env = Object.freeze({
   AI_MAX_RETRIES: parsePositiveInt(process.env.AI_MAX_RETRIES, 3, 0),
   AI_QA_RATE_LIMIT: parsePositiveInt(process.env.AI_QA_RATE_LIMIT, 5, 1),
   AI_QA_RATE_WINDOW_MS: parsePositiveInt(process.env.AI_QA_RATE_WINDOW_MS, 60000, 1000),
-  REDIS_URL: process.env.REDIS_URL || '',
+  REDIS_URL: (process.env.REDIS_URL || '').trim(),
+  REDIS_ENABLED: isTest ? false : parseBool(process.env.REDIS_ENABLED, false),
+  REDIS_NAMESPACE: (process.env.REDIS_NAMESPACE || 'krikbuzz').trim() || 'krikbuzz',
+  SIMULATOR_LEASE_TTL_MS: parsePositiveInt(process.env.SIMULATOR_LEASE_TTL_MS, 6000, 500),
+  SIMULATOR_LEASE_RENEW_MS: parsePositiveInt(process.env.SIMULATOR_LEASE_RENEW_MS, 1500, 100),
+  EVENT_RECONCILIATION_INTERVAL_MS: parsePositiveInt(
+    process.env.EVENT_RECONCILIATION_INTERVAL_MS,
+    1000,
+    200
+  ),
+  VAPID_PUBLIC_KEY: (process.env.VAPID_PUBLIC_KEY || '').trim(),
+  VAPID_PRIVATE_KEY: (process.env.VAPID_PRIVATE_KEY || '').trim(),
+  VAPID_SUBJECT: (process.env.VAPID_SUBJECT || 'mailto:admin@krikbuzz.live').trim(),
+  PUSH_NOTIFICATIONS_ENABLED: isTest
+    ? false
+    : parseBool(process.env.PUSH_NOTIFICATIONS_ENABLED, false),
   ADMIN_NAME: process.env.ADMIN_NAME || '',
   ADMIN_EMAIL: process.env.ADMIN_EMAIL || '',
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || '',
