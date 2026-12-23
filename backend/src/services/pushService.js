@@ -1,4 +1,4 @@
-import webpush from 'web-push';
+import { sendNotification, setVapidDetails } from 'web-push';
 import { env } from '../config/env.js';
 import NotificationJob from '../models/NotificationJob.js';
 import PushSubscription from '../models/PushSubscription.js';
@@ -15,7 +15,7 @@ export function isPushConfigured() {
 function ensureVapid() {
   if (!isPushConfigured()) return false;
   if (!vapidConfigured) {
-    webpush.setVapidDetails(
+    setVapidDetails(
       env.VAPID_SUBJECT,
       env.VAPID_PUBLIC_KEY,
       env.VAPID_PRIVATE_KEY
@@ -55,7 +55,7 @@ export function buildWicketNotificationPayload(ball) {
 export async function dispatchWicketNotifications(
   ball,
   {
-    sender = (sub, payload) => webpush.sendNotification(sub, JSON.stringify(payload)),
+    sender = (sub, payload) => sendNotification(sub, JSON.stringify(payload)),
     forceEnabled = false,
   } = {}
 ) {

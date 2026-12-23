@@ -27,7 +27,7 @@ function parseOrigins(rawOrigins) {
   return rawOrigins
     .split(',')
     .map((origin) => origin.trim())
-    .filter(Boolean);
+    .filter((origin) => Boolean(origin) && origin !== '*');
 }
 
 export const env = Object.freeze({
@@ -97,4 +97,32 @@ export function requireJwtSecret() {
     throw error;
   }
   return env.JWT_SECRET;
+}
+
+/**
+ * Validates required production environment variables at startup without
+ * ever logging secret values.
+ */
+export function validateProductionEnv() {
+  const missing = [];
+  const warnings = [];
+
+  if (!env.MONGODB_URI) missing.push('MONGODB_URI');
+  if (!env.JWT_SECRET || env.JWT_SECRET.trim().length < 32) {
+    missing.push('JWT_SECRET (min 32 characters recommended for production)');
+  }
+  if (env.REDIS_ENABLED && !env.REDIS_URL) {
+    missing.push('REDIS_URL (required when REDIS_ENABLED=true)');
+  }
+  if (env.ALLOWED_ORIGINS.length === 0) {
+    missing.push('CLIENT_URL (must contain at least one explicit origin; "*" is disallowed)');
+  }
+  if (env.isProduction && !env.GEMINI_API_KEY) {
+    warnings.push('GEMINI_API_KEY is unset (AI moderation will fail closed with 503)');
+  }
+  if (env.PUSH_NOTIFICATIONS_ENABLED && (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY)) {
+    warnings.push('VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY missing (Web Push disabled)');
+  }
+
+  return { ok: missing.length === 0, missing, warnings };
 }

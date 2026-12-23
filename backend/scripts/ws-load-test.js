@@ -169,6 +169,17 @@ async function run() {
   const expectedSeqs = expectedBalls.map((b) => b.seq);
   const expectedMaxSeq = expectedSeqs.length > 0 ? expectedSeqs[expectedSeqs.length - 1] : baselineSeq;
 
+  // Measure actual simulator inter-delivery intervals from persisted MongoDB timestamps.
+  const simIntervals = [];
+  for (let i = 1; i < expectedBalls.length; i += 1) {
+    const prevTs = Date.parse(expectedBalls[i - 1].timestamp);
+    const currTs = Date.parse(expectedBalls[i].timestamp);
+    if (Number.isFinite(prevTs) && Number.isFinite(currTs) && currTs >= prevTs) {
+      simIntervals.push(currTs - prevTs);
+    }
+  }
+  const maxSimulatorIntervalMs = simIntervals.length > 0 ? Math.max(...simIntervals) : null;
+
   // Brief grace period (1000ms) for in-flight packets committed right before cutoff.
   await new Promise((r) => setTimeout(r, 1000));
 
@@ -237,6 +248,7 @@ async function run() {
     duplicateDeliveries: totalDuplicates,
     outOfOrderDeliveries: totalOutOfOrder,
     latencyMs: latencySummary,
+    maxSimulatorIntervalMs,
     maxAllowedLatencyMs: MAX_LATENCY_MS,
     totalDurationSec,
     passed,

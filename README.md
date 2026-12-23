@@ -1,6 +1,6 @@
 # Krikbuzz Live — Real-Time AI-Powered Cricket Match Centre
 
-> **Status:** Phase 9 Complete (Scalability & Bonus Features) — Redis Pub/Sub multi-instance broadcasting (G1), distributed simulator leadership with fencing tokens, atomic Redis Lua rate limiting, TTL-based cluster presence, installable PWA + IndexedDB offline scorecard, opt-in Web Push wicket alerts, voice-powered Ask the Match, and Docker/Nginx containerization are implemented. Note: live multi-instance Docker/Redis, live Gemini, live MongoDB Atlas, and live VAPID browser push delivery require external configuration and are clearly documented as unverified locally.
+> **Status:** **Phase 10 Complete (Competition Submission Ready — Locally Verified)** — All Phases 1–10 code, security hardening, CI/CD, Postman/OpenAPI specs, Docker/Nginx multi-instance configs, and submission documentation are complete. **130/130 automated tests pass**, the **frontend PWA production build passes**, and the **Phase 10 60-second 50-client native WebSocket load test passed** (`1,150/1,150` deliveries, `0` missing/duplicates/out-of-order, max `51 ms`, max simulator interval `2,570 ms` on localhost). External cloud services (MongoDB Atlas, Managed Redis, Gemini API, VAPID Web Push, Vercel/Railway/Render URLs) are **not provisioned** in this repository and remain documented as manual deployment steps.
 
 Krikbuzz Live is a scalable, mobile-first cricket match centre being built in disciplined phases for automated API evaluation, a 50-client native WebSocket load test, live deployment, and a 20-minute technical walkthrough.
 
@@ -83,8 +83,10 @@ npm run seed:admin
 # Run backend (port 5000) and frontend (port 5173) together
 npm run dev
 
-# Run all Phase 1–4 automated tests (isolated mongodb-memory-server)
+# Run all automated tests (11 files, 130 tests, isolated mongodb-memory-server)
 npm test
+npm run test:unit
+npm run test:integration
 
 # Mandatory 50-client WebSocket load test (against running backend)
 npm run test:load
@@ -92,7 +94,10 @@ npm run test:load
 # 50-client reconnection stress test (against running backend)
 npm run test:reconnect
 
-# Frontend production build
+# 2-instance distributed WS + rate-limit test (after Docker Compose up)
+npm run test:multi-instance
+
+# Frontend production PWA build
 npm run build
 ```
 
@@ -103,6 +108,7 @@ npm run build
 Full request/response examples and error codes live in [docs/api-contract.md](docs/api-contract.md).
 
 - `GET /api/health` → `200 { "status": "ok" }`
+- `GET /api/ready` → `200` / `503` (MongoDB & Redis readiness probe, no secrets)
 - `POST /api/auth/signup` → `201 { token, user }` (always `role: "fan"`)
 - `POST /api/auth/login` → `200 { token, user }`
 - `GET /api/auth/me` → `200 { user }`
@@ -150,3 +156,9 @@ Full request/response examples and error codes live in [docs/api-contract.md](do
 - [Wicket Push Notifications](docs/push-notifications.md)
 - [Voice-Powered Assistant](docs/voice-assistant.md)
 - [Multi-Instance Test Results](docs/multi-instance-test-results.md)
+- [Requirement Traceability Matrix](docs/requirement-traceability.md)
+- [Postman Collection](docs/postman/krikbuzz-live.postman_collection.json) & [OpenAPI Spec](docs/postman/openapi.yaml)
+- **Competition Submission Package (`docs/submission/`):**
+  - [Project Overview](docs/submission/project-overview.md) · [Requirement Checklist](docs/submission/requirement-checklist.md) · [Architecture](docs/submission/architecture.md)
+  - [Deployment Guide](docs/submission/deployment-guide.md) · [Testing Report](docs/submission/testing-report.md) · [Security Report](docs/submission/security-report.md)
+  - [Performance Report](docs/submission/performance-report.md) · [Evaluator Guide](docs/submission/evaluator-guide.md) · [Known Limitations](docs/submission/known-limitations.md)

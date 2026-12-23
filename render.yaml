@@ -1,0 +1,37 @@
+# Render Blueprint template for Krikbuzz Live backend (always-running web service).
+# Do NOT commit real secrets — populate env vars in the Render Dashboard.
+services:
+  - type: web
+    name: krikbuzz-live-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    plan: starter # NOTE: Free tier sleeps on idle and violates the always-live simulator rule.
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DEMO_MATCH_ID
+        value: demo
+      - key: SIMULATOR_ENABLED
+        value: "true"
+      - key: SIMULATION_INTERVAL_MS
+        value: "2500"
+      - key: REDIS_ENABLED
+        value: "true"
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false

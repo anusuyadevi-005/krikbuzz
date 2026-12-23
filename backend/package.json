@@ -10,6 +10,8 @@
     "start": "node src/server.js",
     "seed:admin": "node src/scripts/seedAdmin.js",
     "test": "vitest run",
+    "test:unit": "vitest run tests/scoringEngine.test.js tests/health.test.js",
+    "test:integration": "vitest run tests/auth.test.js tests/matchEngine.test.js tests/websocket.test.js tests/predictions.test.js tests/chat.test.js tests/ai.test.js tests/distributed.test.js tests/pushNotifications.test.js",
     "test:watch": "vitest",
     "test:load": "node scripts/ws-load-test.js",
     "test:reconnect": "node scripts/ws-reconnect-stress.js"

@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
+import { redisManager } from '../config/redis.js';
 import { createAdminRouter } from './admin.routes.js';
 import { createAuthRouter } from './auth.routes.js';
 import healthRouter from './health.routes.js';
@@ -11,8 +13,27 @@ import notificationRouter from './notification.routes.js';
 export function createApiRouter(options = {}) {
   const router = Router();
 
-  // Mandatory Phase 1 endpoint: GET /api/health
+  // Mandatory Phase 1 endpoint: GET /api/health (exact { "status": "ok" })
   router.use('/health', healthRouter);
+
+  // Separate readiness probe (never alters mandatory /api/health contract or leaks secrets)
+  router.get('/ready', (_req, res) => {
+    const mongoReady = mongoose.connection.readyState === 1;
+    const redisReady = !redisManager.enabled || redisManager.isReady();
+    const ready = mongoReady && redisReady;
+
+    return res.status(ready ? 200 : 503).json({
+      status: ready ? 'ready' : 'not_ready',
+      dependencies: {
+        mongodb: mongoReady ? 'connected' : 'disconnected',
+        redis: !redisManager.enabled
+          ? 'disabled'
+          : redisManager.isReady()
+            ? 'connected'
+            : 'disconnected',
+      },
+    });
+  });
 
   // Phase 2 authentication endpoints: /api/auth/signup, /api/auth/login, /api/auth/me
   router.use('/auth', createAuthRouter(options.authRateLimit));

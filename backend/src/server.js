@@ -1,6 +1,6 @@
 import http from 'http';
 import app from './app.js';
-import { env } from './config/env.js';
+import { env, validateProductionEnv } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { redisManager } from './config/redis.js';
 import OutboxEvent from './models/OutboxEvent.js';
@@ -114,6 +114,18 @@ async function shutdown(signal, exitCode = 0) {
 
 async function startServer() {
   try {
+    // Validate required env vars safely (never logs secret values).
+    const envCheck = validateProductionEnv();
+    for (const warning of envCheck.warnings) {
+      console.warn(`[Config] ${warning}`);
+    }
+    if (env.isProduction && !envCheck.ok) {
+      console.error(
+        `[Config] Missing/invalid required production env vars: ${envCheck.missing.join(', ')}`
+      );
+      process.exit(1);
+    }
+
     // Attempt MongoDB connection (skips cleanly if MONGODB_URI is empty).
     const dbStatus = await connectDatabase(env.MONGODB_URI);
 
@@ -177,9 +189,9 @@ async function startServer() {
     server = http.createServer(app);
     matchWsHub.attach(server);
 
-    server.listen(env.PORT, () => {
+    server.listen(env.PORT, '0.0.0.0', () => {
       console.log(
-        `[Server] Krikbuzz Live backend listening on http://localhost:${env.PORT} (${env.NODE_ENV})`
+        `[Server] Krikbuzz Live backend listening on http://0.0.0.0:${env.PORT} (${env.NODE_ENV})`
       );
       console.log(`[Server] Health check: http://localhost:${env.PORT}/api/health`);
       console.log(`[Server] WebSocket: ws://localhost:${env.PORT}/ws?matchId=${env.DEMO_MATCH_ID}&since=0`);

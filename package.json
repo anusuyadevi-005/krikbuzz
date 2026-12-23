@@ -10,9 +10,12 @@
     "dev:frontend": "npm run dev --prefix frontend",
     "build": "npm run build --prefix frontend",
     "test": "npm test --prefix backend",
+    "test:unit": "npm run test:unit --prefix backend",
+    "test:integration": "npm run test:integration --prefix backend",
     "test:watch": "npm run test:watch --prefix backend",
     "test:load": "npm run test:load --prefix backend",
     "test:reconnect": "npm run test:reconnect --prefix backend",
+    "test:multi-instance": "node backend/scripts/multi-instance-test.js",
     "seed:admin": "npm run seed:admin --prefix backend",
     "install:all": "npm install && npm install --prefix backend && npm install --prefix frontend"
   },

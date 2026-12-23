@@ -1,0 +1,148 @@
+openapi: 3.1.0
+info:
+  title: Krikbuzz Live REST API
+  version: 1.0.0
+  description: >
+    Mandatory REST API specification for Krikbuzz Live — Real-Time AI-Powered Cricket Match Centre.
+    Native WebSocket contract (not Express REST): `ws(s)://<host>/ws?matchId=demo&since=<seq>`.
+servers:
+  - url: http://localhost:5000
+    description: Local development
+  - url: http://localhost:8080
+    description: Docker Compose Nginx load balancer
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+paths:
+  /api/health:
+    get:
+      summary: Liveness check (exact contract)
+      responses:
+        "200":
+          description: Exact `{ "status": "ok" }`
+          content:
+            application/json:
+              example: { status: ok }
+  /api/ready:
+    get:
+      summary: Dependency readiness check (MongoDB & Redis)
+      responses:
+        "200": { description: Ready }
+        "503": { description: Dependency unavailable }
+  /api/auth/signup:
+    post:
+      summary: Register a new fan account (never creates admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+      responses:
+        "201": { description: Created `{ token, user }` }
+        "400": { description: Validation error }
+        "409": { description: Duplicate email }
+  /api/auth/login:
+    post:
+      summary: Authenticate existing user
+      responses:
+        "200": { description: Authenticated `{ token, user }` }
+        "401": { description: Invalid credentials }
+  /api/auth/me:
+    get:
+      summary: Return current user profile
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Safe user profile }
+        "401": { description: Missing/invalid token }
+  /api/matches:
+    get:
+      summary: List matches including `demo`
+      responses:
+        "200": { description: "`{ matches: [...] }`" }
+  /api/matches/{id}:
+    get:
+      summary: Full consistent match snapshot
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Match snapshot }
+        "404": { description: Unknown match }
+  /api/matches/{id}/balls:
+    get:
+      summary: Ordered historical ball replay strictly after `since`
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: since
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        "200": { description: "`{ balls: [...] }` in ascending `seq` order" }
+        "400": { description: Invalid `since` }
+        "404": { description: Unknown match }
+  /api/matches/{id}/predictions:
+    post:
+      summary: Submit next-over prediction (`0-5`, `6-10`, `11+`)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Prediction accepted }
+        "400": { description: Invalid input }
+        "401": { description: Unauthenticated }
+        "409": { description: Duplicate, locked, or stale cycle }
+  /api/matches/{id}/leaderboard:
+    get:
+      summary: Public ranked prediction leaderboard
+      responses:
+        "200": { description: Ranked leaderboard entries }
+  /api/matches/{id}/chat:
+    get:
+      summary: Public approved chat history
+      responses:
+        "200": { description: Approved chat messages }
+    post:
+      summary: Submit fan chat message (5/10s limit + AI moderation)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Approved and broadcast }
+        "400": { description: Invalid message }
+        "401": { description: Unauthenticated }
+        "422": { description: Rejected by moderation }
+        "429": { description: Rate limit exceeded }
+        "503": { description: Moderation or Redis limiter unavailable }
+  /api/matches/{id}/ask:
+    post:
+      summary: Grounded Ask the Match Q&A
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: "`{ answer, grounded, asOfSeq, ... }`" }
+        "400": { description: Invalid question }
+        "401": { description: Unauthenticated }
+        "429": { description: Rate limit exceeded }
+  /api/matches/{id}/summary:
+    get:
+      summary: Persisted AI innings summaries (3 grounded highlights)
+      responses:
+        "200": { description: Summaries array }
+  /api/matches/{id}/simulate:
+    post:
+      summary: Admin-only manual next delivery trigger
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Ball committed & broadcast }
+        "401": { description: Unauthenticated }
+        "403": { description: Fan role forbidden }
+        "404": { description: Unknown match }
