@@ -187,6 +187,16 @@ export class MatchWebSocketHub {
       );
     }
 
+    // Phase 6 approved chat & removal events (uses separate `chatSeq`, never ball `seq`).
+    for (const chatEvent of ['chat:created', 'chat:removed']) {
+      this.unsubscribers.push(
+        this.broadcaster.subscribe(chatEvent, (payload) => {
+          if (!payload?.matchId) return;
+          this.registry.broadcastMatchEvent(payload.matchId, JSON.stringify(payload));
+        })
+      );
+    }
+
     // Periodic native ping/pong heartbeat monitoring.
     this.heartbeatTimer = setInterval(() => {
       this._runHeartbeat();

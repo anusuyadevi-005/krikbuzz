@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, Loader2, RefreshCw, WifiOff } from 'lucide-react';
 import BallFeed from '../components/match/BallFeed.jsx';
+import FanChatPanel from '../components/match/FanChatPanel.jsx';
 import MatchHeader from '../components/match/MatchHeader.jsx';
 import PredictionPanel from '../components/match/PredictionPanel.jsx';
 import ScoreboardCard from '../components/match/ScoreboardCard.jsx';
@@ -18,11 +19,14 @@ export default function LiveMatchPage() {
     historyLoading,
     predictionWindowEvent,
     lastOverResult,
+    incomingChatEvent,
+    removedChatEvent,
+    wsReconnectCount,
     loadFullHistory,
     refresh,
   } = useMatchWebSocket('demo');
 
-  const [activeTab, setActiveTab] = useState('feed'); // 'feed' | 'scorecard' | 'innings1'
+  const [activeTab, setActiveTab] = useState('feed'); // 'feed' | 'scorecard' | 'innings1' | 'chat'
 
   if (loading && !snapshot) {
     return (
@@ -112,56 +116,88 @@ export default function LiveMatchPage() {
         lastOverResult={lastOverResult}
       />
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Match details">
-        {[
-          { id: 'feed', label: 'Ball-by-Ball' },
-          { id: 'scorecard', label: `Scorecard (Inn ${match.innings})` },
-          ...(previousInningsStats
-            ? [{ id: 'innings1', label: `1st Innings (${previousInningsStats.battingTeam})` }]
-            : []),
-        ].map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setActiveTab(tab.id)}
-              className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-                isActive
-                  ? 'bg-accent text-canvas'
-                  : 'border border-border-subtle bg-surface text-ink-muted hover:border-border-strong hover:text-ink'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
+        <div className="space-y-6">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Match details">
+            {[
+              { id: 'feed', label: 'Ball-by-Ball' },
+              { id: 'scorecard', label: `Scorecard (Inn ${match.innings})` },
+              ...(previousInningsStats
+                ? [{ id: 'innings1', label: `1st Innings (${previousInningsStats.battingTeam})` }]
+                : []),
+              { id: 'chat', label: 'Fan Chat', mobileOnly: true },
+            ].map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                    tab.mobileOnly ? 'xl:hidden ' : ''
+                  }${
+                    isActive
+                      ? 'bg-accent text-canvas'
+                      : 'border border-border-subtle bg-surface text-ink-muted hover:border-border-strong hover:text-ink'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {activeTab === 'feed' && (
+            <BallFeed
+              balls={recentBalls}
+              highlightSeq={lastBallSeq}
+              onLoadHistory={loadFullHistory}
+              historyLoading={historyLoading}
+            />
+          )}
+
+          {activeTab === 'scorecard' && (
+            <ScorecardTables
+              inningsStats={inningsStats}
+              label={`Innings ${match.innings}`}
+            />
+          )}
+
+          {activeTab === 'innings1' && previousInningsStats && (
+            <ScorecardTables
+              inningsStats={previousInningsStats}
+              label="1st Innings Completed"
+            />
+          )}
+
+          {activeTab === 'chat' && (
+            <div className="xl:hidden">
+              <FanChatPanel
+                matchId="demo"
+                connectionState={connectionState}
+                incomingChatEvent={incomingChatEvent}
+                removedChatEvent={removedChatEvent}
+                wsReconnectCount={wsReconnectCount}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Desktop sidebar Fan Chat */}
+        <aside className="hidden xl:block">
+          <div className="sticky top-20">
+            <FanChatPanel
+              matchId="demo"
+              connectionState={connectionState}
+              incomingChatEvent={incomingChatEvent}
+              removedChatEvent={removedChatEvent}
+              wsReconnectCount={wsReconnectCount}
+            />
+          </div>
+        </aside>
       </div>
-
-      {activeTab === 'feed' && (
-        <BallFeed
-          balls={recentBalls}
-          highlightSeq={lastBallSeq}
-          onLoadHistory={loadFullHistory}
-          historyLoading={historyLoading}
-        />
-      )}
-
-      {activeTab === 'scorecard' && (
-        <ScorecardTables
-          inningsStats={inningsStats}
-          label={`Innings ${match.innings}`}
-        />
-      )}
-
-      {activeTab === 'innings1' && previousInningsStats && (
-        <ScorecardTables
-          inningsStats={previousInningsStats}
-          label="1st Innings Completed"
-        />
-      )}
     </div>
   );
 }

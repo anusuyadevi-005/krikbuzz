@@ -274,7 +274,58 @@ Protected (**Admin only**). Returns real counts (`totalPredictions`, `pendingPre
 
 ---
 
+## Phase 6 — Fan Chat & AI Moderation
+
+### `POST /api/matches/:id/chat`
+Protected (`Authorization: Bearer <token>`). Rate-limited: **5 attempts / rolling 10 seconds per user**. Strict Zod schema accepts only `{ "text": "..." }` (trimmed, `1–500` chars).
+
+**Responses:**
+- `201 Created`:
+```json
+{
+  "message": {
+    "id": "<message-id>",
+    "matchId": "demo",
+    "chatSeq": 101,
+    "sender": { "id": "<user-id>", "name": "Cricket Fan", "role": "fan" },
+    "text": "What an amazing six!",
+    "createdAt": "<ISO timestamp>"
+  }
+}
+```
+- `400 Bad Request`: empty, oversized, or unsupported/spoofed fields
+- `401 Unauthorized`: missing/invalid token
+- `404 Not Found`: unknown match
+- `422 Unprocessable Entity`: `{ "error": "MESSAGE_REJECTED", "message": "Your message does not meet the community guidelines.", "category": "harassment" }`
+- `429 Too Many Requests`: `Retry-After` header + `{ "error": "RATE_LIMIT_EXCEEDED", "message": "You can send up to 5 messages every 10 seconds.", "retryAfterMs": 4000 }`
+- `503 Service Unavailable`: moderation unavailable (fail closed — never auto-approved)
+
+### `GET /api/matches/:id/chat`
+Public. Approved messages only in chronological order.
+- `?since=100` — recover missed messages strictly after `chatSeq` `100`
+- `?before=100` — load older messages strictly before `chatSeq` `100`
+- `?limit=50` — page size (`1–100`, default `50`)
+
+### `GET /api/admin/chat-stats` & `DELETE /api/admin/chat/:messageId`
+Protected (**Admin only**). Returns real moderation counts, rejection categories, Gemini request/failure counts, avg latency, rate-limit drops, and service status. `DELETE` soft-removes a message and emits `{ "type": "chat_removed", "matchId", "messageId", "chatSeq" }`.
+
+### WebSocket Chat Event (no ball `seq` assigned)
+```json
+{
+  "type": "chat",
+  "matchId": "demo",
+  "chatSeq": 101,
+  "message": {
+    "id": "<message-id>",
+    "sender": { "id": "<user-id>", "name": "Cricket Fan", "role": "fan" },
+    "text": "What an amazing six!",
+    "createdAt": "<ISO timestamp>"
+  }
+}
+```
+
+---
+
 ## Reserved Future Endpoints
 
-- `POST /api/matches/:id/chat` (Phase 6)
-- `POST /api/matches/:id/ask` (Phase 6)
+- `POST /api/matches/:id/ask` (Phase 7)

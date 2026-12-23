@@ -1,0 +1,32 @@
+{
+  "environment": "local-mocked-moderation",
+  "moderationMode": "MOCKED (15ms simulated delay — NOT real Gemini latency)",
+  "clients": 50,
+  "approvedChatMessages": 17,
+  "moderationRejections422": 3,
+  "rateLimitRejections429": 8,
+  "dbErrors": 0,
+  "expectedBallCount": 5,
+  "missingBalls": 0,
+  "duplicateBalls": 0,
+  "expectedChatCount": 17,
+  "missingChats": 0,
+  "duplicateChats": 0,
+  "ballDeliveryLatencyMs": {
+    "avg": 27.43,
+    "max": 37,
+    "count": 250
+  },
+  "chatBroadcastLatencyMs": {
+    "avg": 114.76,
+    "max": 133,
+    "count": 850
+  },
+  "mockedModerationLatencyMs": {
+    "avg": 27.5,
+    "max": 31,
+    "count": 20
+  },
+  "passed": true,
+  "generatedAt": "2026-12-23T09:49:21.669Z"
+}

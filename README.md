@@ -1,6 +1,6 @@
 # Krikbuzz Live — Real-Time AI-Powered Cricket Match Centre
 
-> **Status:** Phase 5 Complete (Next-Over Predictions & Live Leaderboard) — Real-time WebSockets, race-safe prediction locking, idempotent auto-settlement (10/3/0), prediction history, and live leaderboard are active. Fan chat, AI moderation, Gemini commentary, Ask the Match, and Redis scaling arrive in Phase 6+.
+> **Status:** Phase 6 Complete (Real-Time Fan Chat & AI Moderation) — Authenticated fan chat with official `@google/genai` Gemini moderation (`HTTP 422`), sliding-window rate limiting (`5 msgs / 10s`, `HTTP 429`), separate `chatSeq` history recovery, and admin moderation stats are active. AI ball-by-ball commentary, Ask the Match, innings summaries, and Redis scaling arrive in Phase 7+.
 
 Krikbuzz Live is a scalable, mobile-first cricket match centre being built in disciplined phases for automated API evaluation, a 50-client native WebSocket load test, live deployment, and a 20-minute technical walkthrough.
 
@@ -17,7 +17,7 @@ Krikbuzz Live is a scalable, mobile-first cricket match centre being built in di
 | Match Engine | Pure JS scoring engine + serialized `MatchSimulator` + safe `eventBus` | Active (Phase 3) |
 | Real-time | Native WebSocket (`ws`) — **not Socket.IO** | **Active (Phase 4)** |
 | Predictions / Leaderboard | Next-over predictions (0-5 / 6-10 / 11+), auto-settlement & live standings | **Active (Phase 5)** |
-| Chat & AI | Moderated fan chat + Gemini API commentary & grounded Q&A | Planned (Phase 6) |
+| Chat & AI | Moderated fan chat (`@google/genai` Gemini + 5/10s rate limit) | **Active (Phase 6)** — Commentary/Q&A in Phase 7 |
 | Testing | Vitest + Supertest + `mongodb-memory-server` | Active |
 
 ---
@@ -34,6 +34,9 @@ JWT_SECRET=<random-hex-secret-32+-chars>
 JWT_EXPIRES_IN=1d
 CLIENT_URL=http://localhost:5173
 GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.5-flash
+AI_MODERATION_ENABLED=true
+AI_MODERATION_TIMEOUT_MS=5000
 REDIS_URL=
 ADMIN_NAME=Match Admin
 ADMIN_EMAIL=admin@example.com
@@ -104,6 +107,10 @@ Full request/response examples and error codes live in [docs/api-contract.md](do
 - `GET /api/matches/:id/predictions/me` → Auth history + summary
 - `GET /api/matches/:id/leaderboard` → Public ranked standings (`scope=cycle|all`)
 - `GET /api/admin/prediction-stats` → Admin only (`401` / `403` / `200`)
+- `POST /api/matches/:id/chat` → Auth + 5/10s rate limit + AI moderation (`201` / `400` / `401` / `404` / `422` / `429` / `503`)
+- `GET /api/matches/:id/chat` → Public approved chat history (`?since=`, `?before=`, `?limit=`)
+- `GET /api/admin/chat-stats` → Admin only (`401` / `403` / `200`)
+- `DELETE /api/admin/chat/:messageId` → Admin soft-removal (`200` / `404`)
 
 ---
 
@@ -117,3 +124,4 @@ Full request/response examples and error codes live in [docs/api-contract.md](do
 - [Phase 3 Walkthrough — Cricket Engine & Ball Simulator](docs/phase-3.md)
 - [Phase 4 Walkthrough — Native WebSocket & Replay](docs/phase-4.md)
 - [Phase 5 Walkthrough — Predictions & Leaderboard](docs/phase-5.md)
+- [Phase 6 Walkthrough — Fan Chat & AI Moderation](docs/phase-6.md)

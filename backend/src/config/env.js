@@ -22,6 +22,12 @@ const simulatorEnabled = isTest
     ? true
     : rawSimulatorEnabled.toLowerCase() !== 'false';
 
+const rawAiModerationEnabled = process.env.AI_MODERATION_ENABLED;
+const aiModerationEnabled =
+  rawAiModerationEnabled === undefined
+    ? true
+    : rawAiModerationEnabled.toLowerCase() !== 'false';
+
 function parseOrigins(rawOrigins) {
   return rawOrigins
     .split(',')
@@ -38,6 +44,9 @@ export const env = Object.freeze({
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
   ALLOWED_ORIGINS: parseOrigins(process.env.CLIENT_URL || 'http://localhost:5173'),
   GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
+  GEMINI_MODEL: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash',
+  AI_MODERATION_ENABLED: aiModerationEnabled,
+  AI_MODERATION_TIMEOUT_MS: parsePositiveInt(process.env.AI_MODERATION_TIMEOUT_MS, 5000, 250),
   REDIS_URL: process.env.REDIS_URL || '',
   ADMIN_NAME: process.env.ADMIN_NAME || '',
   ADMIN_EMAIL: process.env.ADMIN_EMAIL || '',

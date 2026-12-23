@@ -62,10 +62,10 @@ export const PLANNED_FEATURES = [
     path: '/fan-chat',
     icon: MessageSquare,
     phase: 'Phase 6',
-    implemented: false,
-    statusLabel: 'Not Implemented',
+    implemented: true,
+    statusLabel: 'Live (AI Moderated)',
     summary:
-      'Real-time moderated match chat enforcing a 5 messages / 10s rate limit and AI moderation that rejects abuse with HTTP 422.',
-    endpoints: ['POST /api/matches/:id/chat', 'POST /api/matches/:id/ask'],
+      'Real-time fan chat with Gemini AI moderation (HTTP 422 on abuse), sliding-window 5 msgs / 10s rate limit (HTTP 429), and persistent replay.',
+    endpoints: ['GET /api/matches/:id/chat', 'POST /api/matches/:id/chat'],
   },
 ];

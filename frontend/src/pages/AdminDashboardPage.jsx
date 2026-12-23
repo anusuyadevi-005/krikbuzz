@@ -15,6 +15,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useMatchWebSocket } from '../hooks/useMatchWebSocket.js';
 import { fetchRealtimeStats } from '../services/adminService.js';
+import { fetchAdminChatStats } from '../services/chatService.js';
 import { simulateNextBall } from '../services/matchService.js';
 import { fetchAdminPredictionStats } from '../services/predictionService.js';
 
@@ -32,17 +33,20 @@ export default function AdminDashboardPage() {
 
   const [realtimeStats, setRealtimeStats] = useState(null);
   const [predictionStats, setPredictionStats] = useState(null);
+  const [chatStats, setChatStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(false);
 
   const loadRealtimeStats = useCallback(async () => {
     setStatsLoading(true);
     try {
-      const [{ data: rt }, { data: ps }] = await Promise.all([
+      const [{ data: rt }, { data: ps }, { data: cs }] = await Promise.all([
         fetchRealtimeStats(),
         fetchAdminPredictionStats(),
+        fetchAdminChatStats(),
       ]);
       setRealtimeStats(rt);
       setPredictionStats(ps);
+      setChatStats(cs);
     } catch {
       // Keep last known metrics visible
     } finally {
@@ -277,6 +281,64 @@ export default function AdminDashboardPage() {
             </div>
           ))}
         </div>
+      </section>
+
+      {/* Fan Chat & AI Moderation Metrics */}
+      <section className="rounded-3xl border border-border-subtle bg-surface p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold text-ink">Fan Chat &amp; AI Moderation Metrics</h2>
+            <p className="mt-1 text-xs text-ink-dim">
+              Real telemetry from <code className="font-mono text-accent">GET /api/admin/chat-stats</code>{' '}
+              (no API keys or abusive text exposed).
+            </p>
+          </div>
+          <span
+            className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase ${
+              chatStats?.serviceStatus === 'configured'
+                ? 'border-accent/40 bg-accent-soft text-accent'
+                : 'border-warning/40 bg-warning-soft text-warning'
+            }`}
+          >
+            Gemini: {chatStats?.serviceStatus === 'configured' ? 'Configured' : 'Missing Key'}
+          </span>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {[
+            { label: 'Approved Messages', value: chatStats?.totalApprovedMessages ?? '—' },
+            { label: 'Rejected Messages', value: chatStats?.totalRejectedMessages ?? '—' },
+            { label: 'Rate-Limit Drops', value: chatStats?.rateLimitRejections ?? '—' },
+            { label: 'Gemini Requests', value: chatStats?.geminiRequests ?? '—' },
+            { label: 'Moderation Failures', value: chatStats?.moderationFailures ?? '—' },
+            { label: 'Avg Mod Latency', value: chatStats ? `${chatStats.avgModerationResponseMs} ms` : '—' },
+            { label: 'Deterministic Blocks', value: chatStats?.rejectionSources?.deterministic ?? 0 },
+            { label: 'AI Blocks', value: chatStats?.rejectionSources?.gemini ?? 0 },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-2xl border border-border-subtle bg-canvas p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
+                {stat.label}
+              </p>
+              <p className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">
+                {stat.value}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {chatStats?.rejectionCategories && Object.keys(chatStats.rejectionCategories).length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+            <span className="font-semibold text-ink">Rejection categories:</span>
+            {Object.entries(chatStats.rejectionCategories).map(([cat, count]) => (
+              <span
+                key={cat}
+                className="rounded-full border border-danger/30 bg-danger-soft px-2.5 py-0.5 font-mono text-[11px] text-danger"
+              >
+                {cat}: {count}
+              </span>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Demo Match Controls */}

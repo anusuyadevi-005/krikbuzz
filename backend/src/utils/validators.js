@@ -100,6 +100,28 @@ export const predictionSchema = z.object({
   }),
 });
 
+export const MAX_CHAT_LENGTH = 500;
+
+/**
+ * Strict fan chat message schema.
+ * Uses `.strict()` so unsupported/spoofed fields (senderName, userId, role, chatSeq)
+ * are rejected with HTTP 400. Supports Unicode, emojis, Tamil, and Hindi safely.
+ */
+export const chatMessageSchema = z
+  .object({
+    text: z
+      .string({
+        error: (issue) =>
+          issue.input === undefined
+            ? 'Message text is required'
+            : 'Message text must be a string',
+      })
+      .trim()
+      .min(1, 'Message cannot be empty')
+      .max(MAX_CHAT_LENGTH, `Message must not exceed ${MAX_CHAT_LENGTH} characters`),
+  })
+  .strict();
+
 /**
  * Formats Zod validation issues into a safe array for HTTP 400 responses.
  * @param {import('zod').ZodError} zodError

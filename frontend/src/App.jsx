@@ -4,16 +4,15 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useBackendHealth } from './hooks/useBackendHealth.js';
 import AdminDashboardPage from './pages/AdminDashboardPage.jsx';
+import FanChatPage from './pages/FanChatPage.jsx';
 import FanDashboardPage from './pages/FanDashboardPage.jsx';
 import LandingPage from './pages/LandingPage.jsx';
 import LeaderboardPage from './pages/LeaderboardPage.jsx';
 import LiveMatchPage from './pages/LiveMatchPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import MyPredictionsPage from './pages/MyPredictionsPage.jsx';
-import PlannedFeaturePage from './pages/PlannedFeaturePage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
 import UnauthorizedPage from './pages/UnauthorizedPage.jsx';
-import { PLANNED_FEATURES } from './utils/features.js';
 
 function NotFoundPage() {
   return (
@@ -65,6 +64,7 @@ export default function App() {
 
           <Route path="/live-match" element={<LiveMatchPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
+          <Route path="/fan-chat" element={<FanChatPage />} />
           <Route
             path="/predictions"
             element={
@@ -73,17 +73,6 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-
-          {PLANNED_FEATURES.filter(
-            (feature) =>
-              !['live-match', 'predictions', 'leaderboard'].includes(feature.id)
-          ).map((feature) => (
-            <Route
-              key={feature.id}
-              path={feature.path}
-              element={<PlannedFeaturePage feature={feature} />}
-            />
-          ))}
 
           <Route path="*" element={<NotFoundPage />} />
         </Route>

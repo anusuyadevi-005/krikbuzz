@@ -64,6 +64,9 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
   const [predictionWindowEvent, setPredictionWindowEvent] = useState(null);
   const [lastOverResult, setLastOverResult] = useState(null);
   const [leaderboardVersion, setLeaderboardVersion] = useState(0);
+  const [incomingChatEvent, setIncomingChatEvent] = useState(null);
+  const [removedChatEvent, setRemovedChatEvent] = useState(null);
+  const [wsReconnectCount, setWsReconnectCount] = useState(0);
 
   const wsRef = useRef(null);
   const reconnectTimerRef = useRef(null);
@@ -345,6 +348,7 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
 
         if (msg.type === 'sync') {
           setConnectionState('live');
+          setWsReconnectCount((c) => c + 1);
           if (Number.isSafeInteger(msg.lastSeq) && msg.lastSeq > lastSeqRef.current) {
             refreshAuthoritativeSnapshot({ silent: true });
           }
@@ -368,6 +372,20 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
 
         if (msg.type === 'leaderboard_update') {
           setLeaderboardVersion((v) => v + 1);
+          return;
+        }
+
+        if (msg.type === 'chat' && msg.message && Number.isSafeInteger(msg.chatSeq)) {
+          setIncomingChatEvent({
+            ...msg.message,
+            matchId: msg.matchId,
+            chatSeq: msg.chatSeq,
+          });
+          return;
+        }
+
+        if (msg.type === 'chat_removed' && msg.messageId) {
+          setRemovedChatEvent({ messageId: msg.messageId, chatSeq: msg.chatSeq });
         }
       };
 
@@ -464,6 +482,9 @@ export function useMatchWebSocket(matchId = 'demo', { enabled = true } = {}) {
     predictionWindowEvent,
     lastOverResult,
     leaderboardVersion,
+    incomingChatEvent,
+    removedChatEvent,
+    wsReconnectCount,
     loadFullHistory,
     refresh: () => refreshAuthoritativeSnapshot({ silent: true }),
   };

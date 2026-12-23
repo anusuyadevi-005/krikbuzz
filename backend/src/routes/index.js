@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import adminRouter from './admin.routes.js';
+import { createAdminRouter } from './admin.routes.js';
 import { createAuthRouter } from './auth.routes.js';
 import healthRouter from './health.routes.js';
-import matchRouter from './match.routes.js';
+import { createMatchRouter } from './match.routes.js';
 
 /**
  * Creates the root /api router.
@@ -16,11 +16,17 @@ export function createApiRouter(options = {}) {
   // Phase 2 authentication endpoints: /api/auth/signup, /api/auth/login, /api/auth/me
   router.use('/auth', createAuthRouter(options.authRateLimit));
 
-  // Phase 3 match endpoints: list, snapshot, replay, admin simulate
-  router.use('/matches', matchRouter);
+  // Phase 3–6 match endpoints: list, snapshot, replay, predictions, leaderboard, chat, simulate
+  router.use(
+    '/matches',
+    createMatchRouter({
+      chatRateLimiter: options.chatRateLimiter,
+      moderator: options.moderator,
+    })
+  );
 
-  // Phase 4 admin monitoring endpoints: GET /api/admin/realtime-stats
-  router.use('/admin', adminRouter);
+  // Phase 4–6 admin monitoring endpoints
+  router.use('/admin', createAdminRouter({ chatRateLimiter: options.chatRateLimiter }));
 
   return router;
 }
