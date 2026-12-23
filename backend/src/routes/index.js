@@ -3,6 +3,7 @@ import { createAdminRouter } from './admin.routes.js';
 import { createAuthRouter } from './auth.routes.js';
 import healthRouter from './health.routes.js';
 import { createMatchRouter } from './match.routes.js';
+import notificationRouter from './notification.routes.js';
 
 /**
  * Creates the root /api router.
@@ -36,6 +37,9 @@ export function createApiRouter(options = {}) {
       geminiService: options.geminiService,
     })
   );
+
+  // Phase 9 Web Push wicket notifications
+  router.use('/notifications', notificationRouter);
 
   return router;
 }

@@ -8,6 +8,7 @@ import MatchHeader from '../components/match/MatchHeader.jsx';
 import PredictionPanel from '../components/match/PredictionPanel.jsx';
 import ScoreboardCard from '../components/match/ScoreboardCard.jsx';
 import ScorecardTables from '../components/match/ScorecardTables.jsx';
+import WicketAlertsToggle from '../components/match/WicketAlertsToggle.jsx';
 import { useMatchWebSocket } from '../hooks/useMatchWebSocket.js';
 
 export default function LiveMatchPage() {
@@ -25,6 +26,8 @@ export default function LiveMatchPage() {
     removedChatEvent,
     wsReconnectCount,
     latestInningsSummary,
+    isOfflineSnapshot,
+    offlineSyncedAt,
     loadFullHistory,
     refresh,
   } = useMatchWebSocket('demo');
@@ -77,7 +80,8 @@ export default function LiveMatchPage() {
   }
 
   const { match, inningsStats, previousInningsStats, recentBalls } = snapshot;
-  const isStale = connectionState === 'offline' || connectionState === 'reconnecting' || connectionState === 'error';
+  const isOffline = connectionState === 'offline' || isOfflineSnapshot;
+  const isStale = isOffline || connectionState === 'reconnecting' || connectionState === 'error';
 
   return (
     <div className="animate-fade-up space-y-6">
@@ -90,13 +94,14 @@ export default function LiveMatchPage() {
           <span className="inline-flex items-center gap-2">
             <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              {connectionState === 'offline'
-                ? 'You appear to be offline.'
-                : 'Reconnecting to the live WebSocket stream.'}{' '}
-              Last known scoreboard remains visible and may be outdated until replay completes.
+              {isOfflineSnapshot
+                ? `Offline — Last synced ${offlineSyncedAt ? new Date(offlineSyncedAt).toLocaleString() : 'earlier'}. Cached public scorecard shown (not live).`
+                : connectionState === 'offline'
+                  ? 'You appear to be offline. Live actions are disabled until reconnected.'
+                  : 'Reconnecting to the live WebSocket stream. Last known scoreboard remains visible until replay completes.'}
             </span>
           </span>
-          {lastUpdated && (
+          {!isOfflineSnapshot && lastUpdated && (
             <span className="font-mono text-[11px] opacity-90">
               Last update: {lastUpdated.toLocaleTimeString()}
             </span>
@@ -111,12 +116,17 @@ export default function LiveMatchPage() {
         onRefresh={refresh}
       />
 
+      <div className="flex flex-wrap items-center justify-end">
+        <WicketAlertsToggle matchId="demo" />
+      </div>
+
       <ScoreboardCard match={match} recentBalls={recentBalls} />
 
       <PredictionPanel
         matchId="demo"
         predictionWindowEvent={predictionWindowEvent}
         lastOverResult={lastOverResult}
+        isOffline={isOffline}
       />
 
       <InningsInsightsCard
@@ -124,7 +134,7 @@ export default function LiveMatchPage() {
         latestInningsSummary={latestInningsSummary}
       />
 
-      <AskMatchPanel matchId="demo" />
+      <AskMatchPanel matchId="demo" isOffline={isOffline} />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
         <div className="space-y-6">
