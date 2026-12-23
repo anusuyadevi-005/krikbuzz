@@ -1,0 +1,33 @@
+{
+  "environment": "local",
+  "clients": 50,
+  "rounds": 3,
+  "totalReconnects": 36,
+  "expectedBallCount": 11,
+  "missingDeliveries": 0,
+  "duplicateDeliveries": 0,
+  "outOfOrderDeliveries": 0,
+  "steadyClientsLiveLatencyMs": {
+    "min": 7,
+    "avg": 10.59,
+    "p95": 21,
+    "max": 23,
+    "count": 264
+  },
+  "reconnectedClientsLiveLatencyMs": {
+    "min": 7,
+    "avg": 10.69,
+    "p95": 23,
+    "max": 24,
+    "count": 202
+  },
+  "replayDurationMs": {
+    "min": 24,
+    "avg": 27.14,
+    "p95": 32,
+    "max": 32,
+    "count": 36
+  },
+  "passed": true,
+  "generatedAt": "2026-12-23T09:31:40.571Z"
+}

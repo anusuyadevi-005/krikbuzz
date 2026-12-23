@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   CheckCircle2,
@@ -6,25 +6,49 @@ import {
   Loader2,
   LogOut,
   Play,
+  Radio,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { useLiveMatch } from '../hooks/useLiveMatch.js';
+import { useMatchWebSocket } from '../hooks/useMatchWebSocket.js';
+import { fetchRealtimeStats } from '../services/adminService.js';
 import { simulateNextBall } from '../services/matchService.js';
 
 export default function AdminDashboardPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const { snapshot, loading: matchLoading, error: matchError, refresh } =
-    useLiveMatch('demo');
+  const { snapshot, loading: matchLoading, error: matchError, connectionState, refresh } =
+    useMatchWebSocket('demo');
 
   const [simState, setSimState] = useState({
     loading: false,
     lastBall: null,
     error: '',
   });
+
+  const [realtimeStats, setRealtimeStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+
+  const loadRealtimeStats = useCallback(async () => {
+    setStatsLoading(true);
+    try {
+      const { data } = await fetchRealtimeStats();
+      setRealtimeStats(data);
+    } catch {
+      // Keep last known metrics visible
+    } finally {
+      setStatsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadRealtimeStats();
+    const id = setInterval(loadRealtimeStats, 5000);
+    return () => clearInterval(id);
+  }, [loadRealtimeStats]);
 
   function handleLogout() {
     logout();
@@ -41,6 +65,7 @@ export default function AdminDashboardPage() {
         error: '',
       });
       refresh();
+      loadRealtimeStats();
     } catch (error) {
       setSimState({
         loading: false,
@@ -51,7 +76,7 @@ export default function AdminDashboardPage() {
   }
 
   const match = snapshot?.match;
-  const simulator = snapshot?.simulator;
+  const simulator = realtimeStats?.simulator || snapshot?.simulator;
 
   return (
     <div className="animate-fade-up space-y-8">
@@ -74,7 +99,7 @@ export default function AdminDashboardPage() {
               Signed in as <span className="font-medium text-ink">{user.name}</span> ({user.email})
             </p>
             <p className="mt-1 text-xs text-ink-dim">
-              Simulation endpoint is protected server-side via JWT +{' '}
+              Metrics &amp; simulation endpoints are enforced server-side via JWT +{' '}
               <code className="font-mono text-accent">requireRole(&apos;admin&apos;)</code>.
             </p>
           </div>
@@ -105,98 +130,147 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
-      {/* Live Demo Match Telemetry */}
+      {/* Real-time WebSocket Monitoring */}
       <section className="rounded-3xl border border-border-subtle bg-surface p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold text-ink">Demo Match Simulator Telemetry</h2>
-            <p className="mt-1 text-sm text-ink-muted">
-              Real-time state from <code className="font-mono text-accent">GET /api/matches/demo</code>{' '}
-              (temporary ~2s polling).
+            <h2 className="inline-flex items-center gap-2 text-lg font-bold text-ink">
+              <Radio className="h-5 w-5 text-accent" aria-hidden="true" />
+              Real-Time WebSocket Metrics
+            </h2>
+            <p className="mt-1 text-xs text-ink-dim">
+              Live data from <code className="font-mono text-accent">GET /api/admin/realtime-stats</code>{' '}
+              · Broadcast duration measures server send loop only (not end-to-end client latency).
             </p>
           </div>
-          <span
-            className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide ${
-              simulator?.running
-                ? 'border-accent/40 bg-accent-soft text-accent'
-                : 'border-warning/40 bg-warning-soft text-warning'
-            }`}
+          <button
+            type="button"
+            onClick={loadRealtimeStats}
+            disabled={statsLoading}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border-strong bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-ink hover:border-accent/50 hover:text-accent disabled:opacity-60"
           >
-            {simulator?.running ? 'Simulator Running' : 'Simulator Idle / Stopped'}
-          </span>
+            <RefreshCw className={`h-3.5 w-3.5 ${statsLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            Refresh Metrics
+          </button>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
+              Active WS Clients
+            </p>
+            <p className="mt-1 font-mono text-xl font-bold tabular-nums text-accent">
+              {realtimeStats?.activeConnections ?? '—'}
+            </p>
+            <p className="mt-0.5 text-[11px] text-ink-dim">
+              demo: {realtimeStats?.connectionsPerMatch?.demo ?? 0}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
+              Committed / Last Seq
+            </p>
+            <p className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">
+              {realtimeStats?.totalCommittedDeliveries ?? '—'} / #{realtimeStats?.lastCommittedSeq ?? 0}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
+              Replayed Deliveries
+            </p>
+            <p className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">
+              {realtimeStats?.totalReplayedDeliveries ?? '—'}
+            </p>
+            <p className="mt-0.5 text-[11px] text-ink-dim">
+              Reconnects (since&gt;0): {realtimeStats?.reconnectionCount ?? 0}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
+              Slow-Client Drops
+            </p>
+            <p className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">
+              {realtimeStats?.slowClientDisconnects ?? '—'}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
+              Server Broadcast (Last)
+            </p>
+            <p className="mt-1 font-mono text-xl font-bold tabular-nums text-accent">
+              {realtimeStats ? `${realtimeStats.broadcastDurationMs.last} ms` : '—'}
+            </p>
+            <p className="mt-0.5 text-[11px] text-ink-dim">
+              Avg: {realtimeStats ? `${realtimeStats.broadcastDurationMs.average} ms` : '—'}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
+              Backend Uptime
+            </p>
+            <p className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">
+              {realtimeStats ? `${realtimeStats.uptimeSeconds}s` : '—'}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
+              Simulator Status
+            </p>
+            <p className="mt-1 text-base font-bold text-ink">
+              {simulator?.running ? 'Running' : 'Idle'}
+            </p>
+            <p className="mt-0.5 font-mono text-[11px] text-ink-dim">
+              {simulator?.intervalMs ?? 2500}ms interval
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
+              Dashboard Socket
+            </p>
+            <p className="mt-1 text-base font-bold capitalize text-accent">
+              {connectionState}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Demo Match Controls */}
+      <section className="rounded-3xl border border-border-subtle bg-surface p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold text-ink">Manual Ball Simulation Control</h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Uses the same serialized persistence and WebSocket broadcast pipeline as the automatic simulator.
+            </p>
+          </div>
+          {match && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-3 py-1 font-mono text-xs font-semibold text-accent">
+              <Database className="h-3.5 w-3.5" aria-hidden="true" />
+              {match.score.runs}/{match.score.wickets} ({match.score.overs}) · #{match.lastSeq}
+            </span>
+          )}
         </div>
 
         {matchLoading && !match ? (
-          <div className="mt-6 flex items-center gap-2 text-sm text-ink-muted">
+          <div className="mt-5 flex items-center gap-2 text-sm text-ink-muted">
             <Loader2 className="h-4 w-4 animate-spin text-accent" aria-hidden="true" />
-            Loading demo match telemetry…
+            Connecting to demo match…
           </div>
         ) : matchError && !match ? (
           <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{matchError}</span>
           </div>
-        ) : match ? (
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
-                Match Status
-              </p>
-              <p className="mt-1 text-base font-bold capitalize text-ink">
-                {match.status}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
-                Innings / Cycle
-              </p>
-              <p className="mt-1 text-base font-bold text-ink">
-                Inn {match.innings} · #{match.matchCycle}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
-                Score
-              </p>
-              <p className="mt-1 font-mono text-base font-bold tabular-nums text-accent">
-                {match.score.runs}/{match.score.wickets} ({match.score.overs})
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
-                Last Seq
-              </p>
-              <p className="mt-1 font-mono text-base font-bold tabular-nums text-ink">
-                #{match.lastSeq}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
-                Stored Balls
-              </p>
-              <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-base font-bold tabular-nums text-ink">
-                <Database className="h-4 w-4 text-accent" aria-hidden="true" />
-                {simulator?.totalStoredBalls ?? 0}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-dim">
-                Interval
-              </p>
-              <p className="mt-1 font-mono text-base font-bold tabular-nums text-ink">
-                {simulator?.intervalMs ?? 2500}ms
-              </p>
-            </div>
-          </div>
         ) : null}
 
-        {/* Manual single-ball trigger */}
-        <div className="mt-6 flex flex-col gap-4 border-t border-border-subtle pt-5 sm:flex-row sm:items-center">
+        <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
           <button
             type="button"
             onClick={handleGenerateNextBall}
@@ -216,7 +290,7 @@ export default function AdminDashboardPage() {
             )}
           </button>
           <span className="font-mono text-xs text-ink-dim">
-            POST /api/matches/demo/simulate · Serialized &amp; replay-safe (no destructive reset)
+            POST /api/matches/demo/simulate
           </span>
         </div>
 

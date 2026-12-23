@@ -150,9 +150,63 @@ Protected (**Admin only**: `Authorization: Bearer <admin-token>`). Triggers one 
 
 ---
 
+## Phase 4 — Native WebSocket & Real-Time Monitoring
+
+### `WS /ws?matchId=demo&since=seq`
+Public (no JWT required). Native standard WebSocket protocol (`ws`, **not** Socket.IO).
+- Defaults `since` to `0` when omitted.
+- Rejects invalid `matchId` or `since` during upgrade with HTTP `400`.
+- Rejects unknown matches during upgrade with HTTP `404`.
+- Rejects disallowed browser `Origin` with HTTP `403` (requests with no `Origin` header are allowed for evaluation/CLI clients).
+
+**Ball message schema (identical for live & replayed deliveries):**
+```json
+{
+  "type": "ball",
+  "matchId": "demo",
+  "matchCycle": 1,
+  "seq": 104,
+  "innings": 1,
+  "over": 5,
+  "ballNumber": 3,
+  "displayOver": "5.3",
+  "batter": "Virat Kohli",
+  "nonStriker": "Hardik Pandya",
+  "bowler": "Pat Cummins",
+  "runsOffBat": 4,
+  "extras": 0,
+  "extrasType": "none",
+  "totalRuns": 4,
+  "isLegal": true,
+  "isFreeHit": false,
+  "isWicket": false,
+  "wicketType": "none",
+  "dismissedPlayer": null,
+  "bowlerCreditedWicket": false,
+  "cumulativeRuns": 48,
+  "cumulativeWickets": 2,
+  "cumulativeLegalBalls": 33,
+  "runRate": 8.727272727272727,
+  "commentaryStatus": "pending",
+  "commentary": "FOUR! Four runs added to the total.",
+  "timestamp": "2026-12-23T09:23:34.594Z"
+}
+```
+
+**Supplementary messages:**
+- `{ "type": "sync", "matchId": "demo", "state": "live", "lastSeq": 106, "replayCount": 3 }`
+- `{ "type": "match_event", "event": "over:completed|innings:completed|match:completed|cycle:started", ... }`
+- `{ "type": "pong", "timestamp": "..." }` (when client sends `{ "type": "ping" }`)
+
+### `GET /api/admin/realtime-stats`
+Protected (**Admin only**: `Authorization: Bearer <admin-token>`).
+- `200 OK`: `{ activeConnections, connectionsPerMatch, totalCommittedDeliveries, lastCommittedSeq, totalBroadcastBalls, totalReplayedDeliveries, reconnectionCount, slowClientDisconnects, broadcastDurationMs: { last, average, note }, simulator, uptimeSeconds }`
+- `401 Unauthorized` / `403 Forbidden`
+
+---
+
 ## Reserved Future Endpoints
 
-- `WS /ws?matchId=demo&since=seq` (Phase 4)
 - `POST /api/matches/:id/predictions` (Phase 5)
 - `GET /api/matches/:id/leaderboard` (Phase 5)
 - `POST /api/matches/:id/chat` (Phase 6)

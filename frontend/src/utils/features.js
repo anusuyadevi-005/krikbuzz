@@ -17,13 +17,14 @@ export const PLANNED_FEATURES = [
     icon: Activity,
     phase: 'Phase 3',
     implemented: true,
-    statusLabel: 'Active (HTTP Polling)',
+    statusLabel: 'Live (Native WebSocket)',
     summary:
-      'Always-live simulated T20 match (ID: demo) with persistent MongoDB deliveries, monotonic sequence numbers, full scorecards, and replay API.',
+      'Always-live simulated T20 match (ID: demo) streamed over native WebSocket (/ws) with race-safe replay, deduplication, and full scorecards.',
     endpoints: [
       'GET /api/matches',
       'GET /api/matches/:id',
       'GET /api/matches/:id/balls?since=seq',
+      'WS /ws?matchId=demo&since=seq',
       'POST /api/matches/:id/simulate',
     ],
   },

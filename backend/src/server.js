@@ -3,6 +3,7 @@ import app from './app.js';
 import { env } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { demoSimulator } from './services/matchSimulator.js';
+import { matchWsHub } from './websocket/wsServer.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -29,8 +30,11 @@ async function shutdown(signal, exitCode = 0) {
   forceExitTimer.unref();
 
   try {
-    // Stop the simulator first so no new delivery writes start during shutdown.
+    // Stop simulator first so no new deliveries begin during shutdown.
     await demoSimulator.stop();
+
+    // Close WebSocket hub (clears heartbeat timer and closes active client sockets).
+    await matchWsHub.close();
 
     if (server) {
       await new Promise((resolve, reject) => {
@@ -71,15 +75,16 @@ async function startServer() {
       );
     }
 
-    // Using Node's native http.Server prepares for attaching the `ws` WebSocket server
-    // on path /ws in the real-time match phase.
+    // Using Node's native http.Server allows attaching the native `ws` hub on /ws.
     server = http.createServer(app);
+    matchWsHub.attach(server);
 
     server.listen(env.PORT, () => {
       console.log(
         `[Server] Krikbuzz Live backend listening on http://localhost:${env.PORT} (${env.NODE_ENV})`
       );
       console.log(`[Server] Health check: http://localhost:${env.PORT}/api/health`);
+      console.log(`[Server] WebSocket: ws://localhost:${env.PORT}/ws?matchId=${env.DEMO_MATCH_ID}&since=0`);
     });
 
     server.on('error', (error) => {

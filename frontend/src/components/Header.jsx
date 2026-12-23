@@ -55,7 +55,7 @@ export default function Header({ health }) {
               Krikbuzz <span className="text-accent">Live</span>
             </span>
             <span className="mt-0.5 text-[10px] font-medium uppercase tracking-widest text-ink-dim">
-              Phase 3 · Engine
+              Phase 4 · Live WS
             </span>
           </span>
         </Link>

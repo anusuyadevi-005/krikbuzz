@@ -11,6 +11,8 @@
     "build": "npm run build --prefix frontend",
     "test": "npm test --prefix backend",
     "test:watch": "npm run test:watch --prefix backend",
+    "test:load": "npm run test:load --prefix backend",
+    "test:reconnect": "npm run test:reconnect --prefix backend",
     "seed:admin": "npm run seed:admin --prefix backend",
     "install:all": "npm install && npm install --prefix backend && npm install --prefix frontend"
   },

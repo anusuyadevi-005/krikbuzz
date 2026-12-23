@@ -28,7 +28,12 @@ function getOutcomeBadge(ball) {
   };
 }
 
-export default function BallFeed({ balls }) {
+export default function BallFeed({
+  balls,
+  highlightSeq,
+  onLoadHistory,
+  historyLoading,
+}) {
   return (
     <section
       aria-labelledby="ball-feed-heading"
@@ -41,9 +46,21 @@ export default function BallFeed({ balls }) {
             Ball-by-Ball Feed
           </h2>
         </div>
-        <span className="rounded-full border border-border-strong bg-canvas px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-dim">
-          Deterministic Descriptions (No AI yet)
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full border border-border-strong bg-canvas px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-dim">
+            Deterministic Descriptions (No AI yet)
+          </span>
+          {onLoadHistory && (
+            <button
+              type="button"
+              onClick={onLoadHistory}
+              disabled={historyLoading}
+              className="rounded-lg border border-border-strong bg-surface-elevated px-2.5 py-1 text-[11px] font-semibold text-ink-muted transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-60"
+            >
+              {historyLoading ? 'Loading…' : 'Load full history'}
+            </button>
+          )}
+        </div>
       </div>
 
       {!balls || balls.length === 0 ? (
@@ -54,11 +71,19 @@ export default function BallFeed({ balls }) {
         <ul className="mt-4 divide-y divide-border-subtle">
           {balls.map((ball) => {
             const badge = getOutcomeBadge(ball);
+            const isHighlighted = ball.seq === highlightSeq;
+            const isBoundary = ball.runsOffBat === 4 || ball.runsOffBat === 6;
             return (
               <li
                 key={ball.seq}
-                className={`flex items-start gap-3.5 py-3.5 ${
-                  ball.isWicket ? 'rounded-xl bg-danger-soft/40 px-2.5 -mx-2.5' : ''
+                className={`flex items-start gap-3.5 py-3.5 transition-colors ${
+                  ball.isWicket
+                    ? 'rounded-xl bg-danger-soft/45 px-2.5 -mx-2.5'
+                    : isHighlighted
+                      ? isBoundary
+                        ? 'animate-fade-up rounded-xl bg-accent-soft/60 px-2.5 -mx-2.5'
+                        : 'animate-fade-up rounded-xl bg-surface-elevated/60 px-2.5 -mx-2.5'
+                      : ''
                 }`}
               >
                 <div className="flex w-14 shrink-0 flex-col items-center gap-1 pt-0.5">

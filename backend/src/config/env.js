@@ -8,14 +8,12 @@ const __dirname = path.dirname(__filename);
 // Load backend/.env regardless of the current working directory.
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
-const rawPort = Number.parseInt(process.env.PORT ?? '5000', 10);
-const port = Number.isInteger(rawPort) && rawPort > 0 ? rawPort : 5000;
+function parsePositiveInt(raw, fallback, min = 1) {
+  const parsed = Number.parseInt(raw ?? '', 10);
+  return Number.isInteger(parsed) && parsed >= min ? parsed : fallback;
+}
+
 const nodeEnv = process.env.NODE_ENV || 'development';
-
-const rawSimInterval = Number.parseInt(process.env.SIMULATION_INTERVAL_MS ?? '2500', 10);
-const simulationIntervalMs =
-  Number.isInteger(rawSimInterval) && rawSimInterval >= 50 ? rawSimInterval : 2500;
-
 const isTest = nodeEnv === 'test';
 const rawSimulatorEnabled = process.env.SIMULATOR_ENABLED;
 const simulatorEnabled = isTest
@@ -24,11 +22,6 @@ const simulatorEnabled = isTest
     ? true
     : rawSimulatorEnabled.toLowerCase() !== 'false';
 
-/**
- * Parses a comma-separated list of allowed CORS origins from CLIENT_URL.
- * @param {string} rawOrigins
- * @returns {string[]}
- */
 function parseOrigins(rawOrigins) {
   return rawOrigins
     .split(',')
@@ -37,7 +30,7 @@ function parseOrigins(rawOrigins) {
 }
 
 export const env = Object.freeze({
-  PORT: port,
+  PORT: parsePositiveInt(process.env.PORT, 5000, 1),
   NODE_ENV: nodeEnv,
   MONGODB_URI: process.env.MONGODB_URI || '',
   JWT_SECRET: process.env.JWT_SECRET || '',
@@ -51,7 +44,11 @@ export const env = Object.freeze({
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || '',
   DEMO_MATCH_ID: (process.env.DEMO_MATCH_ID || 'demo').trim() || 'demo',
   SIMULATOR_ENABLED: simulatorEnabled,
-  SIMULATION_INTERVAL_MS: simulationIntervalMs,
+  SIMULATION_INTERVAL_MS: parsePositiveInt(process.env.SIMULATION_INTERVAL_MS, 2500, 50),
+  WS_HEARTBEAT_INTERVAL_MS: parsePositiveInt(process.env.WS_HEARTBEAT_INTERVAL_MS, 30000, 50),
+  WS_MAX_BUFFERED_BYTES: parsePositiveInt(process.env.WS_MAX_BUFFERED_BYTES, 1048576, 1024),
+  WS_MAX_PAYLOAD_BYTES: parsePositiveInt(process.env.WS_MAX_PAYLOAD_BYTES, 16384, 256),
+  WS_REPLAY_BATCH_SIZE: parsePositiveInt(process.env.WS_REPLAY_BATCH_SIZE, 500, 1),
   isProduction: nodeEnv === 'production',
   isTest,
 });

@@ -1,13 +1,24 @@
 import { useState } from 'react';
-import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Loader2, RefreshCw, WifiOff } from 'lucide-react';
 import BallFeed from '../components/match/BallFeed.jsx';
 import MatchHeader from '../components/match/MatchHeader.jsx';
 import ScoreboardCard from '../components/match/ScoreboardCard.jsx';
 import ScorecardTables from '../components/match/ScorecardTables.jsx';
-import { useLiveMatch } from '../hooks/useLiveMatch.js';
+import { useMatchWebSocket } from '../hooks/useMatchWebSocket.js';
 
 export default function LiveMatchPage() {
-  const { snapshot, loading, error, lastUpdated, refresh } = useLiveMatch('demo');
+  const {
+    snapshot,
+    loading,
+    error,
+    connectionState,
+    lastUpdated,
+    lastBallSeq,
+    historyLoading,
+    loadFullHistory,
+    refresh,
+  } = useMatchWebSocket('demo');
+
   const [activeTab, setActiveTab] = useState('feed'); // 'feed' | 'scorecard' | 'innings1'
 
   if (loading && !snapshot) {
@@ -18,7 +29,7 @@ export default function LiveMatchPage() {
         aria-live="polite"
       >
         <Loader2 className="h-7 w-7 animate-spin text-accent" aria-hidden="true" />
-        <p className="text-sm font-medium">Loading demo match snapshot…</p>
+        <p className="text-sm font-medium">Loading live match snapshot…</p>
       </div>
     );
   }
@@ -32,8 +43,8 @@ export default function LiveMatchPage() {
         <h1 className="mt-4 text-xl font-bold text-ink">Match feed unavailable</h1>
         <p className="mt-2 text-sm text-ink-muted">{error}</p>
         <p className="mt-2 text-xs text-ink-dim">
-          Make sure MongoDB is configured in <code>backend/.env</code> and the backend
-          server is running so the always-live demo match can start.
+          Ensure MongoDB is configured in <code>backend/.env</code> and the backend
+          server is running so the WebSocket hub and demo simulator are active.
         </p>
         <button
           type="button"
@@ -56,30 +67,42 @@ export default function LiveMatchPage() {
   }
 
   const { match, inningsStats, previousInningsStats, recentBalls } = snapshot;
+  const isStale = connectionState === 'offline' || connectionState === 'reconnecting' || connectionState === 'error';
 
   return (
     <div className="animate-fade-up space-y-6">
-      {error && (
+      {isStale && (
         <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-warning/30 bg-warning-soft px-4 py-2.5 text-xs text-warning"
+          role="status"
+          aria-live="polite"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/35 bg-warning-soft px-4 py-2.5 text-xs text-warning"
         >
-          <span>Polling error: {error} (showing last known snapshot)</span>
-          <button
-            type="button"
-            onClick={refresh}
-            className="font-semibold underline hover:no-underline"
-          >
-            Retry
-          </button>
+          <span className="inline-flex items-center gap-2">
+            <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              {connectionState === 'offline'
+                ? 'You appear to be offline.'
+                : 'Reconnecting to the live WebSocket stream.'}{' '}
+              Last known scoreboard remains visible and may be outdated until replay completes.
+            </span>
+          </span>
+          {lastUpdated && (
+            <span className="font-mono text-[11px] opacity-90">
+              Last update: {lastUpdated.toLocaleTimeString()}
+            </span>
+          )}
         </div>
       )}
 
-      <MatchHeader match={match} lastUpdated={lastUpdated} onRefresh={refresh} />
+      <MatchHeader
+        match={match}
+        connectionState={connectionState}
+        lastUpdated={lastUpdated}
+        onRefresh={refresh}
+      />
 
       <ScoreboardCard match={match} recentBalls={recentBalls} />
 
-      {/* Mobile & desktop tab controls */}
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Match details">
         {[
           { id: 'feed', label: 'Ball-by-Ball' },
@@ -108,7 +131,14 @@ export default function LiveMatchPage() {
         })}
       </div>
 
-      {activeTab === 'feed' && <BallFeed balls={recentBalls} />}
+      {activeTab === 'feed' && (
+        <BallFeed
+          balls={recentBalls}
+          highlightSeq={lastBallSeq}
+          onLoadHistory={loadFullHistory}
+          historyLoading={historyLoading}
+        />
+      )}
 
       {activeTab === 'scorecard' && (
         <ScorecardTables
