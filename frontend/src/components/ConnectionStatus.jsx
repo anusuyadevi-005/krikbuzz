@@ -45,7 +45,7 @@ export default function ConnectionStatus({
   if (variant === 'compact') {
     return (
       <div
-        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${statusConfig.badgeClass}`}
+        className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${statusConfig.badgeClass}`}
         role="status"
         aria-live="polite"
       >

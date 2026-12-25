@@ -25,7 +25,7 @@ export default function Header({ health }) {
 
   const navLinkClass = ({ isActive }) =>
     [
-      'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
+      'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
       isActive
         ? 'bg-accent-soft text-accent'
         : 'text-ink-muted hover:bg-surface-elevated hover:text-ink',
@@ -41,7 +41,7 @@ export default function Header({ health }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border-subtle bg-canvas/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         {/* Brand logo */}
         <Link
           to="/"
@@ -67,7 +67,7 @@ export default function Header({ health }) {
             <NavLink key={item.id} to={item.path} className={navLinkClass}>
               <span>{item.title}</span>
               <span
-                className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${
+                className={`hidden rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide 2xl:inline-block ${
                   item.implemented
                     ? 'bg-accent-soft text-accent'
                     : 'bg-surface-elevated text-ink-dim'
@@ -112,7 +112,7 @@ export default function Header({ health }) {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-2 text-sm font-medium text-ink-muted transition-colors hover:border-danger/50 hover:text-danger"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-subtle bg-surface px-3 py-2 text-sm font-medium text-ink-muted transition-colors hover:border-danger/50 hover:text-danger"
                 >
                   <LogOut className="h-4 w-4" aria-hidden="true" />
                   <span>Log out</span>
@@ -125,7 +125,7 @@ export default function Header({ health }) {
                 </NavLink>
                 <Link
                   to="/signup"
-                  className="inline-flex items-center rounded-lg bg-accent px-3.5 py-2 text-sm font-semibold text-canvas transition-colors hover:bg-accent-hover"
+                  className="inline-flex shrink-0 items-center whitespace-nowrap rounded-lg bg-accent px-3.5 py-2 text-sm font-semibold text-canvas transition-colors hover:bg-accent-hover"
                 >
                   Sign up
                 </Link>
