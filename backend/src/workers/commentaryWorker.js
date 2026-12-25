@@ -34,7 +34,7 @@ export class CommentaryWorker {
     batchSize = env.AI_COMMENTARY_BATCH_SIZE,
     concurrency = env.AI_COMMENTARY_CONCURRENCY,
     maxRetries = env.AI_MAX_RETRIES,
-    pollIntervalMs = 2000,
+    pollIntervalMs = 6000,
     commentaryEnabled = env.AI_COMMENTARY_ENABLED,
     summaryEnabled = env.AI_SUMMARY_ENABLED,
     batchGenerator = generateBatchCommentary,
@@ -79,13 +79,22 @@ export class CommentaryWorker {
 
     const onBallCreated = (payload) => {
       if (payload?.matchId !== this.matchId) return;
-      // Only trigger immediate kick when enabled & Gemini configured.
+      // Allow the 6s poll loop to accumulate micro-batches (batchSize=4) instead of
+      // burning 1 Gemini API call per ball and starving interactive chat moderation RPM.
       if (this.commentaryEnabled && this.geminiService.isConfigured()) {
-        setImmediate(() => {
-          this.tick().catch((err) => {
-            console.warn('[AIWorker] Tick error (will retry):', err?.message || err);
+        Ball.countDocuments({
+          matchId: this.matchId,
+          commentaryStatus: 'pending',
+        })
+          .then((pendingCount) => {
+            if (pendingCount >= this.batchSize) {
+              return this.tick();
+            }
+            return null;
+          })
+          .catch((err) => {
+            console.warn('[AIWorker] Batch check error (will retry):', err?.message || err);
           });
-        });
       }
     };
 

@@ -131,6 +131,8 @@ export async function moderateChatMessage(
     systemInstruction: MODERATION_SYSTEM_INSTRUCTION,
     contents: payloadPrompt,
     responseJsonSchema: MODERATION_JSON_SCHEMA,
+    timeoutMs: env.AI_MODERATION_TIMEOUT_MS,
+    retries: 1,
   });
 
   // 4. Strictly validate structured response before trusting it.
