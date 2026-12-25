@@ -81,7 +81,11 @@ export class CommentaryWorker {
       if (payload?.matchId !== this.matchId) return;
       // Only trigger immediate kick when enabled & Gemini configured.
       if (this.commentaryEnabled && this.geminiService.isConfigured()) {
-        setImmediate(() => this.tick());
+        setImmediate(() => {
+          this.tick().catch((err) => {
+            console.warn('[AIWorker] Tick error (will retry):', err?.message || err);
+          });
+        });
       }
     };
 
@@ -99,7 +103,11 @@ export class CommentaryWorker {
     if (!this._running) return;
     this._timer = setTimeout(() => {
       this._timer = null;
-      this.tick().finally(() => this._schedulePoll());
+      this.tick()
+        .catch((err) => {
+          console.warn('[AIWorker] Poll tick error (will retry):', err?.message || err);
+        })
+        .finally(() => this._schedulePoll());
     }, this.pollIntervalMs);
     if (typeof this._timer.unref === 'function') {
       this._timer.unref();

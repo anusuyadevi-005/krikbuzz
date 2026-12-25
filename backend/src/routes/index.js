@@ -35,12 +35,29 @@ export function createApiRouter(options = {}) {
     });
   });
 
+  // Fast-fail 503 guard for DB-backed routes when MongoDB is disconnected
+  // (prevents 10s Mongoose buffering timeouts while keeping /api/health, /api/ready, and 404s intact).
+  const requireDatabase = (req, res, next) => {
+    if (req.baseUrl === '/api/notifications' && req.path === '/public-key') {
+      return next();
+    }
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        error: 'Database Unavailable',
+        message:
+          'MongoDB is not connected. Set MONGODB_URI (and JWT_SECRET) in backend/.env and restart the backend server.',
+      });
+    }
+    return next();
+  };
+
   // Phase 2 authentication endpoints: /api/auth/signup, /api/auth/login, /api/auth/me
-  router.use('/auth', createAuthRouter(options.authRateLimit));
+  router.use('/auth', requireDatabase, createAuthRouter(options.authRateLimit));
 
   // Phase 3–7 match endpoints
   router.use(
     '/matches',
+    requireDatabase,
     createMatchRouter({
       chatRateLimiter: options.chatRateLimiter,
       moderator: options.moderator,
@@ -52,6 +69,7 @@ export function createApiRouter(options = {}) {
   // Phase 4–7 admin monitoring endpoints
   router.use(
     '/admin',
+    requireDatabase,
     createAdminRouter({
       chatRateLimiter: options.chatRateLimiter,
       qaRateLimiter: options.qaRateLimiter,
@@ -60,7 +78,7 @@ export function createApiRouter(options = {}) {
   );
 
   // Phase 9 Web Push wicket notifications
-  router.use('/notifications', notificationRouter);
+  router.use('/notifications', requireDatabase, notificationRouter);
 
   return router;
 }

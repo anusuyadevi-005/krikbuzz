@@ -214,7 +214,31 @@ async function startServer() {
 process.on('SIGINT', () => shutdown('SIGINT', 0));
 process.on('SIGTERM', () => shutdown('SIGTERM', 0));
 
+function isTransientNetworkError(reason) {
+  if (!reason) return false;
+  const name = reason.name || '';
+  const code = reason.code || reason.cause?.code || '';
+  const msg = String(reason.message || '');
+  return (
+    name === 'MongoNetworkError' ||
+    name === 'MongoNetworkTimeoutError' ||
+    name === 'MongoServerSelectionError' ||
+    code === 'ECONNRESET' ||
+    code === 'ETIMEDOUT' ||
+    code === 'EPIPE' ||
+    code === 'ECONNREFUSED' ||
+    /ECONNRESET|ETIMEDOUT|connection closed|socket hang up/i.test(msg)
+  );
+}
+
 process.on('unhandledRejection', (reason) => {
+  if (isTransientNetworkError(reason)) {
+    console.warn(
+      '[Server] Transient network/database rejection (keeping server alive for auto-reconnect):',
+      reason?.message || reason
+    );
+    return;
+  }
   console.error('[Server] Unhandled promise rejection:', reason);
   shutdown('unhandledRejection', 1);
 });

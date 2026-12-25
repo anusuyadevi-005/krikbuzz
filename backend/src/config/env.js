@@ -42,9 +42,10 @@ export const env = Object.freeze({
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
   ALLOWED_ORIGINS: parseOrigins(process.env.CLIENT_URL || 'http://localhost:5173'),
   GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
-  GEMINI_MODEL: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash',
+  GEMINI_MODEL:
+    (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite',
   AI_MODERATION_ENABLED: parseBool(process.env.AI_MODERATION_ENABLED, true),
-  AI_MODERATION_TIMEOUT_MS: parsePositiveInt(process.env.AI_MODERATION_TIMEOUT_MS, 5000, 250),
+  AI_MODERATION_TIMEOUT_MS: parsePositiveInt(process.env.AI_MODERATION_TIMEOUT_MS, 8000, 250),
   AI_COMMENTARY_ENABLED: isTest ? false : parseBool(process.env.AI_COMMENTARY_ENABLED, true),
   AI_QA_ENABLED: parseBool(process.env.AI_QA_ENABLED, true),
   AI_SUMMARY_ENABLED: isTest ? false : parseBool(process.env.AI_SUMMARY_ENABLED, true),

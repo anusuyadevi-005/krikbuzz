@@ -24,6 +24,11 @@ export async function connectDatabase(uri) {
       console.log(`[DB] Connected to MongoDB (${host}/${name})`);
     });
 
+    mongoose.connection.on('reconnected', () => {
+      const { host, name } = mongoose.connection;
+      console.log(`[DB] Reconnected to MongoDB (${host}/${name})`);
+    });
+
     mongoose.connection.on('disconnected', () => {
       console.log('[DB] Disconnected from MongoDB');
     });
@@ -36,7 +41,10 @@ export async function connectDatabase(uri) {
   }
 
   await mongoose.connect(uri, {
-    serverSelectionTimeoutMS: 5000,
+    serverSelectionTimeoutMS: 10000,
+    socketTimeoutMS: 45000,
+    heartbeatFrequencyMS: 10000,
+    retryWrites: true,
   });
 
   return { connected: true };

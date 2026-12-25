@@ -432,7 +432,7 @@ export default function AdminDashboardPage() {
             <h2 className="text-lg font-bold text-ink">AI Commentary, Q&amp;A &amp; Summaries</h2>
             <p className="mt-1 text-xs text-ink-dim">
               Real metrics from <code className="font-mono text-accent">GET /api/admin/ai-stats</code>{' '}
-              · Model: <code className="font-mono text-ink">{aiStats?.gemini?.model ?? 'gemini-2.5-flash'}</code>
+              · Model: <code className="font-mono text-ink">{aiStats?.gemini?.model ?? 'gemini-3.5-flash-lite'}</code>
             </p>
           </div>
           <span
