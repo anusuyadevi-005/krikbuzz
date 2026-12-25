@@ -3,7 +3,6 @@ import {
   ArrowRight,
   CheckCircle2,
   LogIn,
-  ShieldAlert,
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
@@ -34,7 +33,7 @@ export default function LandingPage({ health }) {
         <div className="relative max-w-3xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent-soft px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-accent">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Phase 5 · Predictions &amp; Leaderboard Active
+            Live · Real-Time AI Cricket Match Centre
           </div>
 
           <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-ink sm:text-5xl">
@@ -94,11 +93,11 @@ export default function LandingPage({ health }) {
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               {isAuthenticated
                 ? `Signed in as ${user.name} (${user.role})`
-                : 'Health, Auth, RBAC & Match Engine Active'}
+                : 'Auth, WebSockets, Predictions, Chat & AI Active'}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-danger/25 bg-danger-soft px-3 py-1.5 text-danger">
-              <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-              WebSockets, Predictions, Chat &amp; AI Coming Soon
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface-elevated px-3 py-1.5 text-ink-muted">
+              <CheckCircle2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              PWA Offline Scorecard &amp; Voice Q&amp;A Ready
             </span>
           </div>
         </div>
@@ -123,15 +122,15 @@ export default function LandingPage({ health }) {
               id="planned-modules-heading"
               className="text-xl font-bold tracking-tight text-ink"
             >
-              Planned Match Centre Modules
+              Match Centre Modules
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              Navigation shells are wired up below. Each feature is intentionally
-              unimplemented until its scheduled phase.
+              Every core module is wired up end-to-end with MongoDB persistence, native WebSockets,
+              and grounded Gemini AI.
             </p>
           </div>
-          <span className="text-xs font-medium uppercase tracking-wider text-ink-dim">
-            4 Planned Routes
+          <span className="text-xs font-medium uppercase tracking-wider text-accent">
+            4 Live Routes
           </span>
         </div>
 
@@ -170,9 +169,7 @@ export default function LandingPage({ health }) {
                 </div>
 
                 <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
-                  <span>
-                    {feature.implemented ? 'Open live match' : 'View planned contract'}
-                  </span>
+                  <span>Open {feature.title}</span>
                   <ArrowRight
                     className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                     aria-hidden="true"

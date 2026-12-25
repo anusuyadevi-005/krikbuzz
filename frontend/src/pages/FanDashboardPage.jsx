@@ -1,5 +1,6 @@
 import {
   Activity,
+  ArrowRight,
   LogOut,
   MessageSquare,
   ShieldCheck,
@@ -11,36 +12,41 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
-const FAN_UPCOMING_FEATURES = [
+const FAN_LIVE_FEATURES = [
   {
     title: 'Live Match Centre',
-    phase: 'Phase 3',
+    badge: 'Live',
+    to: '/live-match',
     icon: Activity,
-    description: 'Always-live simulated match with real-time WebSocket updates.',
+    description: 'Always-live simulated match with real-time WebSocket updates and AI commentary.',
   },
   {
     title: 'Next-Over Predictions',
-    phase: 'Phase 4',
+    badge: 'Live',
+    to: '/predictions',
     icon: Target,
-    description: 'Predict upcoming overs before locking and earn leaderboard points.',
+    description: 'Predict upcoming overs (0–5, 6–10, 11+) before locking and earn points.',
   },
   {
     title: 'Live Leaderboard',
-    phase: 'Phase 4',
+    badge: 'Live',
+    to: '/leaderboard',
     icon: Trophy,
-    description: 'Track real-time standings as over predictions are scored.',
+    description: 'Track real-time ranked standings as over predictions are settled.',
   },
   {
     title: 'Moderated Fan Chat',
-    phase: 'Phase 5',
+    badge: 'Live',
+    to: '/fan-chat',
     icon: MessageSquare,
-    description: 'Chat with fellow fans under rate limits and AI moderation.',
+    description: 'Chat with fellow fans under 5/10s rate limits and Gemini AI moderation.',
   },
   {
     title: 'Ask the Match (AI Q&A)',
-    phase: 'Phase 5',
+    badge: 'Live',
+    to: '/live-match',
     icon: Sparkles,
-    description: 'Grounded Gemini AI answers backed by persisted match stats.',
+    description: 'Grounded Gemini AI answers backed by persisted match stats — with voice input.',
   },
 ];
 
@@ -102,35 +108,45 @@ export default function FanDashboardPage() {
       <section aria-labelledby="fan-features-heading" className="space-y-4">
         <div>
           <h2 id="fan-features-heading" className="text-lg font-bold text-ink">
-            Upcoming Fan Features
+            Match Centre Features
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
-            Your JWT authentication session is active. Match features below are clearly
-            scheduled for upcoming phases.
+            Your JWT session is active. Jump straight into any live feature below.
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FAN_UPCOMING_FEATURES.map((item) => {
+          {FAN_LIVE_FEATURES.map((item) => {
             const Icon = item.icon;
             return (
-              <div
+              <Link
                 key={item.title}
-                className="rounded-2xl border border-border-subtle bg-surface p-5"
+                to={item.to}
+                className="group flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/50 hover:bg-surface-elevated"
               >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-elevated text-accent ring-1 ring-border-subtle">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <span className="rounded-full border border-border-strong bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-ink-dim">
-                    Coming Soon · {item.phase}
-                  </span>
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-elevated text-accent ring-1 ring-border-subtle transition-colors group-hover:bg-accent-soft group-hover:ring-accent/30">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="rounded-full border border-accent/30 bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent">
+                      {item.badge}
+                    </span>
+                  </div>
+                  <h3 className="mt-4 text-base font-semibold text-ink">{item.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                    {item.description}
+                  </p>
                 </div>
-                <h3 className="mt-4 text-base font-semibold text-ink">{item.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-                  {item.description}
-                </p>
-              </div>
+
+                <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
+                  <span>Open</span>
+                  <ArrowRight
+                    className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </div>
+              </Link>
             );
           })}
         </div>
