@@ -1,6 +1,10 @@
 # Krikbuzz Live — Real-Time AI-Powered Cricket Match Centre
 
-> **Status:** **Phase 10 Complete (Competition Submission Ready — Locally Verified)** — All Phases 1–10 code, security hardening, CI/CD, Postman/OpenAPI specs, Docker/Nginx multi-instance configs, and submission documentation are complete. **130/130 automated tests pass**, the **frontend PWA production build passes**, and the **Phase 10 60-second 50-client native WebSocket load test passed** (`1,150/1,150` deliveries, `0` missing/duplicates/out-of-order, max `51 ms`, max simulator interval `2,570 ms` on localhost). External cloud services (MongoDB Atlas, Managed Redis, Gemini API, VAPID Web Push, Vercel/Railway/Render URLs) are **not provisioned** in this repository and remain documented as manual deployment steps.
+> **Status:** **LIVE & DEPLOYED (Phase 10 Complete)**
+> - **Live Frontend (Render Static Site, PWA):** https://krikbuzz-frontend-hnq3.onrender.com
+> - **Live Backend (Render Web Service, Native WSS):** https://krikbuzz-498w.onrender.com (`wss://krikbuzz-498w.onrender.com/ws?matchId=demo&since=0`)
+> - **Health Check:** https://krikbuzz-498w.onrender.com/api/health (`{"status":"ok"}`)
+> - **Verified:** **130/130 automated tests pass**, **frontend PWA production build passes**, **live Render production checks pass** (SPA rewrites, CORS allowlist, zero stack trace leak, Web Push enabled, live Gemini `gemini-3.5-flash-lite` commentary/moderation/Q&A), **local 50-client 60s WS load test** (`1,150/1,150`, max `51 ms`), and **live 50-client WSS production test** (`500/500`, `100%` delivery, `0` missing/duplicates/out-of-order). *(Redis multi-instance G1 remains optional/disabled on single Render instance.)*
 
 Krikbuzz Live is a scalable, mobile-first cricket match centre being built in disciplined phases for automated API evaluation, a 50-client native WebSocket load test, live deployment, and a 20-minute technical walkthrough.
 

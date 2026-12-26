@@ -1,0 +1,32 @@
+{
+  "environment": "remote",
+  "wsUrl": "wss://krikbuzz-498w.onrender.com",
+  "matchId": "demo",
+  "configuredClients": 50,
+  "activePeakClients": 50,
+  "activeEndClients": 50,
+  "connectionFailures": 0,
+  "baselineSeq": 3322,
+  "expectedMaxSeq": 3332,
+  "expectedBallCount": 10,
+  "totalExpectedDeliveries": 500,
+  "totalReceivedDeliveries": 500,
+  "deliveryPercentage": 100,
+  "missingDeliveries": 0,
+  "duplicateDeliveries": 0,
+  "outOfOrderDeliveries": 0,
+  "latencyMs": {
+    "min": null,
+    "avg": null,
+    "median": null,
+    "p95": null,
+    "p99": null,
+    "max": null,
+    "count": 0
+  },
+  "maxSimulatorIntervalMs": 3204,
+  "maxAllowedLatencyMs": 1000,
+  "totalDurationSec": 34.58,
+  "passed": true,
+  "generatedAt": "2026-12-26T05:49:45.444Z"
+}
